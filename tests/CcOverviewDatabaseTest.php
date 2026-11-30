@@ -12,6 +12,20 @@ require_once __DIR__ . '/bootstrap.php';
 
 final class CcOverviewDatabaseTest extends DatabaseTestCase
 {
+    public function testViewsUseInvokerSecurity(): void {
+        $security = $this->database->query(<<<'SQL'
+            SELECT TABLE_NAME, SECURITY_TYPE
+            FROM information_schema.VIEWS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('cc', 'cc_druzstvo', 'cc_nahled')
+            ORDER BY TABLE_NAME
+            SQL)->fetchPairs('TABLE_NAME', 'SECURITY_TYPE');
+        Assert::same([
+            'cc' => 'INVOKER',
+            'cc_druzstvo' => 'INVOKER',
+            'cc_nahled' => 'INVOKER',
+        ], $security);
+    }
+
     protected function tearDown(): void {
         $this->database->query('SET timestamp = DEFAULT');
         parent::tearDown();
@@ -73,7 +87,44 @@ final class CcOverviewDatabaseTest extends DatabaseTestCase
         $model = $this->container->getByType(cc::class);
         Assert::equal($expectedAll, $this->rows($model->getCCWithNamesVV()));
         Assert::equal($expectedLimited, $this->rows($model->getCCWithNames((string) $actor->id)));
+        $rows = $this->database->query('SELECT id, CAST(plati_od AS CHAR) AS plati_od, CAST(plati_do AS CHAR) AS plati_do FROM cc ORDER BY id')->fetchAll();
+        Assert::equal(
+            array_map(static fn (array $row): array => array_intersect_key($row, array_flip(['id', 'plati_od', 'plati_do'])), $expectedAll),
+            array_map(static fn (Row $row): array => (array) $row, $rows),
+        );
         $this->assertMatchesView($actor->id);
+    }
+
+    public function testCooperativeEntryPeriod(): void {
+        $ap = $this->fixtures->ap($this->fixtures->area()->id);
+        $member = $this->fixtures->member($ap->id, [
+            'zalozen' => '2019-09-30 10:00:00', 'ZpusobPripojeni_id' => 2, 'druzstvo' => 1,
+        ]);
+        $contract = $this->fixtures->insert('Smlouva', ['uzivatel_id' => $member->id, 'typ' => 'ucastnicka']);
+        $this->fixtures->insert('PodpisSmlouvy', [
+            'smlouva_id' => $contract->id, 'smluvni_strana' => 'ucastnik', 'jmeno' => 'Fixture',
+            'kdy_podepsano' => '2019-09-30 10:00:00',
+        ]);
+
+        $this->database->query('SET timestamp = UNIX_TIMESTAMP(?)', '2019-10-03 12:00:00');
+        Assert::same('2019-10-07 23:59:59', $this->database->query(
+            'SELECT CAST(plati_do AS CHAR) FROM cc_druzstvo WHERE id = ?',
+            $member->id,
+        )->fetchField());
+
+        $this->database->query('SET timestamp = UNIX_TIMESTAMP(?)', '2019-10-08 12:00:00');
+        Assert::same(0, $this->database->query('SELECT COUNT(*) FROM cc_druzstvo WHERE id = ?', $member->id)->fetchField());
+
+        $memberWithCc = $this->fixtures->member($ap->id, ['ZpusobPripojeni_id' => 2]);
+        $this->fixtures->insert('CestneClenstviUzivatele', [
+            'Uzivatel_id' => $memberWithCc->id, 'TypCestnehoClenstvi_id' => 5,
+            'plati_od' => '2019-09-20', 'plati_do' => null, 'schvaleno' => 1,
+            'zadost_podal' => $member->id,
+        ]);
+        Assert::same(['2019-09-20 00:00:00', '2100-12-31 23:59:59'], $this->database->query(
+            'SELECT CAST(plati_od AS CHAR), CAST(plati_do AS CHAR) FROM cc_druzstvo WHERE id = ?',
+            $memberWithCc->id,
+        )->fetchFields());
     }
 
     public function testDifferentMembershipsOfOneMember(): void {
@@ -147,9 +198,10 @@ final class CcOverviewDatabaseTest extends DatabaseTestCase
             'new earlier this month' => [$now, '2026-11-01 00:00:00', 1, null, ['2026-11-01 00:00:00', '2026-11-30 23:59:59']],
             'new pending keeps CC dates' => [$now, '2026-11-20 10:00:00', 1, [0, '2026-10-01', null], ['2026-10-01 00:00:00', '2100-12-31 23:59:59']],
             'new expired keeps CC dates' => [$now, '2026-11-20 10:00:00', 1, [1, '2026-10-01', '2026-11-22'], ['2026-10-01 00:00:00', '2026-11-22 23:59:59']],
-            'two month allowance' => [$now, '2026-10-05 10:00:00', 2, null, ['2026-10-05 10:00:00', '2026-12-31 23:59:59']],
-            'two month lower boundary' => [$now, '2026-09-01 00:00:00', 2, null, ['2026-09-01 00:00:00', '2026-11-30 23:59:59']],
-            'before two month boundary' => [$now, '2026-08-31 23:59:59', 2, null, null],
+            'type 2 after entry period' => [$now, '2026-10-05 10:00:00', 2, null, null],
+            'type 2 in entry period' => [$now, '2026-11-20 10:00:00', 2, null, ['2026-11-20 10:00:00', '2026-11-30 23:59:59']],
+            'type 2 in entry period across month boundary' => ['2026-11-01 00:00:00', '2026-10-28 10:00:00', 2, null, ['2026-10-28 10:00:00', '2026-11-04 23:59:59']],
+            'type 2 with approved membership after entry period' => [$now, '2026-10-05 10:00:00', 2, [1, '2026-10-01', null], ['2026-10-01 00:00:00', '2100-12-31 23:59:59']],
             'future registration' => [$now, '2026-11-24 00:00:00', 1, null, null],
             'registration exactly now' => [$now, $now, 1, null, [$now, '2026-11-30 23:59:59']],
             'month start with previous month registration' => ['2026-11-01 00:00:00', '2026-10-28 10:00:00', 1, null, ['2026-10-28 10:00:00', '2026-11-04 23:59:59']],
@@ -157,7 +209,6 @@ final class CcOverviewDatabaseTest extends DatabaseTestCase
             'before seven day boundary' => ['2026-11-01 00:00:00', '2026-10-24 23:59:59', 1, null, null],
             'start exactly now is not valid' => ['2026-11-01 00:00:00', $old, 1, [1, '2026-11-01', null], null],
             'December to January retains legacy month comparison' => ['2027-01-01 00:00:00', '2026-12-28 10:00:00', 1, null, ['2026-12-28 10:00:00', '2027-01-31 23:59:59']],
-            'leap February allowance' => ['2028-02-01 00:00:00', '2027-12-31 10:00:00', 2, null, ['2027-12-31 10:00:00', '2028-02-29 23:59:59']],
         ];
     }
 
