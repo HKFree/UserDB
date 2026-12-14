@@ -30,6 +30,26 @@ final class NetworkTypesPresenterTest extends DatabaseTestCase
         $this->fixtures->role($this->actor->id, 'VV');
     }
 
+    public function testApOffersCopyingEachVisibleIpEvenWithoutCredentialsRights(): void {
+        $viewer = $this->fixtures->member($this->ap->id);
+        $this->fixtures->role($viewer->id, 'DRUŽSTEVNÍK');
+        $addresses = ['192.0.2.1', '192.0.2.42'];
+        foreach ($addresses as $address) {
+            $this->fixtures->insert('IPAdresa', ['Ap_id' => $this->ap->id, 'ip_adresa' => $address]);
+        }
+
+        foreach ([$this->actor, $viewer] as $actor) {
+            $result = $this->presenters->ui($actor->id, 'Ap', ['action' => 'show', 'id' => $this->ap->id]);
+            $document = DomQuery::fromHtml($result->html);
+            foreach ($addresses as $address) {
+                $cell = $document->find('tr[id="highlightable-ip' . $address . '"] .ip-address')[0];
+                $buttons = $cell->find('button[type="button"][aria-label="Zkopírovat IP adresu"]');
+                Assert::count(1, $buttons);
+                Assert::same($address, (string) $buttons[0]['data-copy-value']);
+            }
+        }
+    }
+
     public function testSubnetOverviewKeepsBlockSizes(): void {
         foreach (['192.0.2.0/25', '192.0.2.128/26', '192.0.2.200/32'] as $subnet) {
             $this->fixtures->subnet($this->ap->id, $subnet, '192.0.2.1');

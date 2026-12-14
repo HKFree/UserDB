@@ -2819,7 +2819,7 @@ html {
     display: inline-block;
 }
 
-/* Adresa s tlačítkem pro zkopírování (main.js) se nezalomí; štítek pingu za ní se zalomí pod ni, když se do buňky nevejde. */
+/* Na detailu člena i AP zůstává tlačítko vedle adresy. Štítek pingu se může zalomit pod ni. */
 .detail-ip-table .ip-copy {
     display: inline-block;
     margin-right: 6px;

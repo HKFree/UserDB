@@ -338,12 +338,14 @@ function copyTextToClipboard(text) {
     return successful;
 }
 
-/** KOPÍROVÁNÍ LOGINU A HESLA **/
-// Buňky Login a Heslo skládá App\Model\IPAdresa: hodnota je v prvku .copy-value, za ní tlačítko .copy-value-button.
+/** KOPÍROVÁNÍ HODNOT **/
 $(document).ready(function () {
     $(document).on('click', '.copy-value-button', function () {
         var button = $(this);
-        writeTextToClipboard(button.siblings('.copy-value').text()).then(function (copied) {
+        // IP na detailu AP je v data-copy-value, aby kliknutí na odkaz otevřelo subnet bez označení textu.
+        // Login, heslo a příkaz Winboxu se kopírují z vedlejšího prvku .copy-value včetně všech mezer.
+        var value = button.attr('data-copy-value') ?? button.siblings('.copy-value').text();
+        writeTextToClipboard(value).then(function (copied) {
             showCopyResult(button, copied);
         });
     });
@@ -442,6 +444,9 @@ function showCopyResult(button, copied) {
     var icon = button.children('.fa');
     var resultIcon = copied ? 'fa-check' : 'fa-exclamation-triangle';
     var resultText = copied ? 'Zkopírováno' : 'Kopírování se nezdařilo. Klikněte na hodnotu a zkopírujte ji ručně.';
+    if (!copied && button.closest('.ip-copy').length) {
+        resultText = 'Kopírování se nezdařilo. Označte IP adresu a zkopírujte ji ručně.';
+    }
 
     icon.removeClass('fa-copy fa-check fa-exclamation-triangle').addClass(resultIcon);
     $('#copy-value-status').text(resultText);
@@ -454,7 +459,7 @@ function showCopyResult(button, copied) {
         button.attr('data-original-title', button.attr('aria-label')).tooltip('hide');
     }, 2000));
 }
-/** KOPÍROVÁNÍ LOGINU A HESLA **/
+/** KOPÍROVÁNÍ HODNOT **/
 
 // Záložky Bootstrapu 3.2 nepřepínají aria-selected ani tabindex; čtečka obrazovky by hlásila záložku,
 // která už vybraná není, a Tab by vedl na každou záložku zvlášť.
