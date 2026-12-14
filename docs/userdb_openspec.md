@@ -43,11 +43,15 @@ openspec validate --archived --strict
 ```
 
 Bez terminálu potvrď archivaci přidáním `--yes` k příkazu `archive`.
-Testy UserDB hlídají platné specifikace a dokončené úkoly v archivu.
 Zkontroluj změny v `openspec/specs/` a přesun návrhu do `openspec/changes/archive/`.
 Obojí patří do stejného PR jako kód. V části **Co a proč** odkaž na specifikaci
 a archivovaný návrh. Pokud PR dokončuje issue, přidej `Closes #N`. V části
 **Ověření** přiřaď výsledky testů ke scénářům.
+
+V záložce **Checks** otevři samostatnou kontrolu **OpenSpec**. V logu najdeš
+zvlášť výsledek pro platné specifikace, dokončení úkolů v archivu a pravidla
+návrhu. Stejné testy spustíš ve Floxu příkazem
+`vendor/bin/tester -C -o tap tests/OpenSpecTest.php`. Jsou i v celé sadě testů.
 
 Příkladem je [issue #381](https://github.com/HKFree/UserDB/issues/381),
 [návrh](../openspec/changes/archive/2026-12-14-pridat-openspec/proposal.md),

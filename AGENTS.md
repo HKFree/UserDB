@@ -275,7 +275,7 @@ npx skills add stablyai/orca
 | `scripts/` | lokální vývoj ve Floxu (MariaDB, příprava databáze, výběr vývojové nebo E2E instance v `UserdbLocalInstance.php`, objemová demo data v `UserdbDemoVolume.php`, demo osoby v `UserdbDemoPersonas.php`, jejich stránka v `UserdbDemoPersonaPage.php` a Tracy panel v `UserdbDemoPersonaPanel.php`, router PHP serveru, nastavení PHP v `userdb_php/php.ini`, příprava worktree), měření pokrytí testy, spuštění testů v prohlížeči (`userdb_e2e.sh`), start webu a úklid procesů společný pro testy v prohlížeči a focení stránek (`userdb_web_lib.sh`), běh náhledu PR v kontejneru (`userdb_preview.sh`, `userdb_preview_router.php`) a jeho přihlašovací formulář (`UserdbTestingLogin.php`) |
 | `orca.yaml` | co Orca spustí v každém novém worktree; jen věci platné pro každého, kdo má Orcu a Flox |
 | `Dockerfile.preview` | image náhledu PR na Coolify: prostředí Flox, závislosti a kód commitu; produkční image je `Dockerfile` |
-| `.github/workflows/` | CI: testy a PHPStan, PHP CS Fixer, latte-lint, Gitleaks, sestavení Docker image, testy v prohlížeči (`e2e.yml`), náhledy stránek v PR (`pr-screenshots.yml`) |
+| `.github/workflows/` | CI: testy a PHPStan, OpenSpec (`openspec.yml`), PHP CS Fixer, latte-lint, Gitleaks, sestavení Docker image, testy v prohlížeči (`e2e.yml`), náhledy stránek v PR (`pr-screenshots.yml`) |
 | `.github/pull_request_template.md` | šablona popisu PR: co a proč, ověření, review druhým modelem, neověřeno |
 | `www/` | kořen webu; `www/digisign-webhook/` je samostatný skript mimo Nette |
 | `fio2userdb/`, `stvConnector/`, `ucetniReporty/`, `pdfGenerator/` | samostatné služby (Perl, Python, PHP) s vlastním Dockerfile |
