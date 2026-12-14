@@ -9,30 +9,30 @@ use Nette\Application\Responses\TextResponse;
 use Nette\Forms\Controls\SelectBox;
 use Nette\Forms\Validator;
 use Tester\Assert;
+use Tester\DomQuery;
 
 require_once __DIR__ . '/bootstrap.php';
 
 /**
- * The forms for a message to a whole AP list its recipients in a disabled field.
- * They must render even when the AP has nobody to write to (issue #195).
+ * The forms must render even when the AP has nobody to write to (issue #195).
  */
 final class MessageFormPresenterTest extends DatabaseTestCase
 {
     private const COOPERATIVE = ['druzstvo' => 1, 'spolek' => 0, 'smazano' => 0, 'TypClenstvi_id' => null];
 
-    /** @return array<string, array{string, string, string}> */
+    /** @return array<string, array{string, string}> */
     public function formCases(): array {
         $cases = [];
-        foreach (['emailall' => 'email', 'smsall' => 'komu'] as $action => $field) {
+        foreach (['emailall', 'smsall'] as $action) {
             foreach (['empty AP', 'invalid contact', 'valid contact'] as $members) {
-                $cases["$action/$members"] = [$action, $field, $members];
+                $cases["$action/$members"] = [$action, $members];
             }
         }
         return $cases;
     }
 
     /** @dataProvider formCases */
-    public function testApFormListsValidRecipients(string $action, string $field, string $members): void {
+    public function testApFormListsValidRecipients(string $action, string $members): void {
         $area = $this->fixtures->area();
         $ap = $this->fixtures->ap($area->id);
         // The sender lives in another AP of the same area, so the tested AP has no recipient of its own.
@@ -52,7 +52,7 @@ final class MessageFormPresenterTest extends DatabaseTestCase
         Assert::same(TextResponse::class, $result->response::class);
         Assert::same(200, $result->status);
         Assert::contains($ap->jmeno, $result->html);
-        Assert::same($expected, $this->fieldText($result->html, $field));
+        Assert::same($expected, $this->apContact($result->html));
     }
 
     /** @return list<array{string, bool}> */
@@ -70,12 +70,18 @@ final class MessageFormPresenterTest extends DatabaseTestCase
         $single = $this->presenters->ui($actor->id, 'UzivatelMailSms', ['action' => 'sms', 'id' => $member->id]);
         Assert::same($usable ? 1 : 0, preg_match('~name="send"~', $single->html));
         $all = $this->presenters->ui($actor->id, 'UzivatelMailSms', ['action' => 'smsall', 'id' => $ap->id]);
-        Assert::same($usable ? $phone : '', $this->fieldText($all->html, 'komu'));
+        Assert::same($usable ? $phone : '', $this->apContact($all->html));
 
         $result = $this->presenters->ui($actor->id, 'UzivatelMailSms', ['action' => 'smsall', 'id' => $ap->id], 'POST', [
             '_do' => 'smsallForm-submit', 'message' => 'Test', 'send' => 'Odeslat',
+            'prijemci' => $usable ? [(string) $member->id] : [],
         ]);
-        PermissionScenario::assertRedirect($result, 'uzivatel-list/list/' . $ap->id);
+        if ($usable) {
+            PermissionScenario::assertRedirect($result, 'uzivatel-list/list/' . $ap->id);
+        } else {
+            Assert::contains('Vyberte alespoň jednoho příjemce.', $result->html);
+            Assert::contains('Žádný aktivní člen nemá platné české telefonní číslo.', $result->html);
+        }
         Assert::same($usable ? [[[$phone], 'Test']] : [], $this->container->getByType(RecordingMexSmsSender::class)->calls);
     }
 
@@ -115,6 +121,7 @@ final class MessageFormPresenterTest extends DatabaseTestCase
                 $id = $action === 'email' ? $member->id : $ap->id;
                 $result = $this->presenters->ui($actor->id, 'UzivatelMailSms', ['action' => $action, 'id' => $id], 'POST', [
                     '_do' => $action . 'Form-submit', 'id' => (string) $id, 'from' => $from,
+                    'prijemci' => [(string) $member->id],
                     'subject' => 'Testovací zpráva', 'message' => 'Testovací text', 'send' => 'Odeslat',
                 ]);
                 PermissionScenario::assertRedirect($result, ($action === 'email' ? 'uzivatel/show/' : 'uzivatel-list/list/') . $id);
@@ -143,7 +150,7 @@ final class MessageFormPresenterTest extends DatabaseTestCase
         $page = $this->presenters->ui($actor->id, 'UzivatelMailSms', $parameters);
 
         Assert::same(200, $page->status);
-        Assert::same($valid->email, $this->fieldText($page->html, 'email'));
+        Assert::same($valid->email, $this->apContact($page->html));
         Assert::contains('označená jako neplatná', $page->html);
         Assert::contains('/uzivatel/show/' . $flagged->id . '"', $page->html);
         Assert::contains('Žofie Odražená', $page->html);
@@ -151,6 +158,7 @@ final class MessageFormPresenterTest extends DatabaseTestCase
 
         $sent = $this->presenters->ui($actor->id, 'UzivatelMailSms', $parameters, 'POST', [
             '_do' => 'emailallForm-submit', 'id' => (string) $ap->id, 'from' => '1',
+            'prijemci' => [(string) $valid->id],
             'subject' => 'Testovací zpráva', 'message' => 'Testovací text', 'send' => 'Odeslat',
         ]);
         PermissionScenario::assertRedirect($sent, 'uzivatel-list/list/' . $ap->id);
@@ -356,6 +364,7 @@ final class MessageFormPresenterTest extends DatabaseTestCase
 
         $post = static fn (string $from): array => [
             '_do' => $action . 'Form-submit', 'id' => (string) $id, 'from' => $from,
+            'prijemci' => [(string) $member->id],
             'subject' => 'Testovací zpráva', 'message' => 'Testovací text', 'send' => 'Odeslat',
         ];
         $parameters = ['action' => $action, 'id' => $id];
@@ -467,7 +476,6 @@ final class MessageFormPresenterTest extends DatabaseTestCase
     }
 
     /**
-     * The recipient field is disabled, so the browser never sends it back.
      * A form returned with an error must still say whom the message goes to (issue #316).
      *
      * @dataProvider mailActions
@@ -484,6 +492,7 @@ final class MessageFormPresenterTest extends DatabaseTestCase
         $page = $this->presenters->ui($actor->id, 'UzivatelMailSms', $parameters);
         $returned = $this->presenters->ui($actor->id, 'UzivatelMailSms', $parameters, 'POST', [
             '_do' => $action . 'Form-submit', 'id' => (string) $id, 'from' => '0',
+            'prijemci' => [(string) $member->id],
             'subject' => '', 'message' => 'Rozepsaný text', 'send' => 'Odeslat',
         ]);
 
@@ -498,8 +507,7 @@ final class MessageFormPresenterTest extends DatabaseTestCase
     }
 
     /**
-     * A submitted form is built before the permission check, recipients included.
-     * Without permission the returned page still shows no address.
+     * Without permission even an invalid submission must not reveal recipients.
      *
      * @dataProvider mailActions
      */
@@ -512,21 +520,37 @@ final class MessageFormPresenterTest extends DatabaseTestCase
         $this->fixtures->role($actor->id, 'SO', $foreignArea->id);
         $id = $action === 'email' ? $member->id : $ap->id;
 
-        $returned = $this->presenters->ui($actor->id, 'UzivatelMailSms', ['action' => $action, 'id' => $id], 'POST', [
+        $request = fn () => $this->presenters->ui($actor->id, 'UzivatelMailSms', ['action' => $action, 'id' => $id], 'POST', [
             '_do' => $action . 'Form-submit', 'id' => (string) $id, 'from' => '0',
             'subject' => '', 'message' => 'Rozepsaný text', 'send' => 'Odeslat',
         ]);
 
+        if ($action === 'emailall') {
+            Assert::exception($request, BadRequestException::class, null, 403);
+            Assert::same([], $this->container->getByType(RecordingMailer::class)->messages);
+            return;
+        }
+        $returned = $request();
         Assert::same(200, $returned->status);
         Assert::contains('Na tuto operaci nemáte oprávnění!', $returned->html);
         Assert::notContains($member->email, html_entity_decode($returned->html, ENT_QUOTES | ENT_HTML5));
         Assert::same([], $this->container->getByType(RecordingMailer::class)->messages);
     }
 
-    /** What the disabled recipient field shows: a text input for one member, a textarea for a whole AP. */
+    private function apContact(string $html): string {
+        $select = DomQuery::fromHtml($html)->find('select.ap-recipients');
+        Assert::count(1, $select);
+        $options = $select[0]->find('option[selected]');
+        if ($options === []) {
+            return '';
+        }
+        Assert::count(1, $options);
+        return (string) $options[0]['data-contact'];
+    }
+
     private function recipient(string $html, string $action): string {
         if ($action === 'emailall') {
-            return $this->fieldText($html, 'email');
+            return $this->apContact($html);
         }
         $found = preg_match('~<input[^>]*name="email"[^>]*>~', $html, $input);
         Assert::same(1, $found, 'The form has no recipient field.');

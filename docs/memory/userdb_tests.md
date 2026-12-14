@@ -224,3 +224,10 @@ není vidět. Ověřeno 20. 11. 2026 nad Nette Application 3.2.6, Nette Tester 2
   Pro stav checkboxu vyhledat vstup podle názvu a zkontrolovat `isset($input['checked'])`.
   Ověřeno 25. 11. 2026 v `ApInactiveManagerPresenterTest`, kde selektor `:not([checked])`
   vyvolal `InvalidArgumentException` a kontrola atributu prošla pro oba stavy.
+- `MultiSelectBox::getValue()` v Nette Forms vrací pouze ID z nabídky. Pokud požadavek obsahuje
+  platné i cizí ID, samotné `getValue()` rozdíl proti platné podmnožině neukáže.
+  `getRawValue()` zachovává i cizí ID, ale opakovaná ID už sloučilo `loadHttpData()` a vnořená pole
+  odfiltrovalo `Helpers::extractHttpData()`. Ta jsou vidět jen v `$form->getHttpData()` bez argumentů.
+  Ověřeno 14. 12. 2026 v `MultiChoiceControl` z `composer.lock` a v `ApRecipientsPresenterTest`.
+  **Why:** Odeslání jen části výběru může vypadat jako úspěšné odeslání všem vybraným.
+  **How to apply:** Testuj současně platnou a nepovolenou volbu a ověř, že se neprovede ani platná část.

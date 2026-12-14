@@ -7,6 +7,11 @@ metadata:
 
 # UserDB: kostra aplikace a styly
 
+- I lokální web ve Floxu vrací pro verzované CSS a JS `Cache-Control: private, max-age=31536000, immutable`.
+  Když ve stejné kartě kontroluješ další úpravu pod stejným `?v`, může prohlížeč dál používat předchozí
+  obsah i při novém otevření formuláře. Ověřeno 14. 12. 2026 přes `curl -I` a `getComputedStyle()`
+  v Orce, kde po snížení výšky ze 260 na 250 px zůstala původní hodnota.
+  **How to apply:** Před závěrečnou kontrolou změň verzi ve všech šablonách, které soubor načítají.
 - Přibalený Bootstrap 3.2 je vlastní sestavení: navbar skládá pod 990 px, ne pod
   768 px jako výchozí Bootstrap. Kostra (`@layout.latte`, `screen.css`) proto přepíná
   úzké a široké rozvržení na 989/990 px. Ověřeno 22. 11. 2026 výpisem media queries

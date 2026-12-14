@@ -93,6 +93,15 @@ vrátilo `mailbox.received()` rozhodnutí před zprávou o podání žádosti, p
 **How to apply:** U více zpráv ověř jejich počet a každou najdi podle předmětu a příjemce.
 Záleží-li na pořadí, zkontroluj schránku už mezi jednotlivými kroky.
 
+## Čtení výběru hned po přechodu na formulář
+
+`locator.evaluateAll()` nečeká na první shodu. Ve třech scénářích `email.spec.mjs` po kliknutí na
+„E-mail všem“ vrátilo nad `option:checked` prázdné pole, přestože formulář měl příjemce.
+Ověřeno 14. 12. 2026 ve Floxu, po změně prošly všechny tři scénáře.
+
+**How to apply:** Počkej na samotný `select` pomocí `locator.evaluate()` a přečti `selectedOptions`.
+Tak se dá odlišit prázdný výběr od dosud nenačteného formuláře.
+
 ## Co kdo vidí v seznamech
 
 „Kompletní seznam členů“ (`/uzivatel-list/listall`, i jako výsledek hledání z horní lišty) ukazuje

@@ -842,6 +842,125 @@ $(document).ready(function () {
     highlightSection();
 });
 
+// Výběr i nabídku určuje původní select, který funguje i bez JavaScriptu.
+$(document).ready(function () {
+    $('select.ap-recipients').each(function () {
+        var select = this;
+        var id = select.id;
+        var options = Array.from(select.options);
+        var picker = $('<div class="recipient-picker"></div>');
+        var tags = $('<div class="recipient-tags"></div>').appendTo(picker);
+        var input = $('<input type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false">')
+            .attr({ id: id, 'aria-controls': id + '-suggestions', placeholder: 'Hledat podle jména nebo kontaktu' })
+            .appendTo(picker);
+        var list = $('<div class="recipient-suggestions" role="listbox" aria-label="Návrhy příjemců" hidden></div>')
+            .attr('id', id + '-suggestions').appendTo(picker);
+        var status = $('<div class="recipient-status" role="status"></div>');
+        var error = $(select).next('.text-danger');
+        if (error.length) {
+            error.attr('id', id + '-error');
+            input.attr({ 'aria-invalid': 'true', 'aria-describedby': id + '-error' });
+        }
+        var active = -1;
+
+        function close() {
+            active = -1;
+            list.empty().prop('hidden', true);
+            input.attr('aria-expanded', 'false').removeAttr('aria-activedescendant');
+        }
+
+        function count() {
+            status.text(options.length ? 'Vybráno ' + select.selectedOptions.length + ' z ' + options.length
+                : 'V tomto AP není žádný aktivní člen s použitelným kontaktem.');
+        }
+
+        function addTag(option) {
+            var tag = $('<div class="recipient-tag"></div>').appendTo(tags);
+            $('<span></span>').text(option.dataset.name)
+                .append($('<small></small>').text(option.dataset.contact)).appendTo(tag);
+            $('<button type="button">×</button>').attr('aria-label', 'Odebrat ' + option.text)
+                .on('click', function (event) {
+                    var adjacent = tag.next()[0] || tag.prev()[0];
+                    option.selected = false;
+                    tag.remove();
+                    count();
+                    // Po odebrání klávesnicí zachovej fokus, po klepnutí neotvírej klávesnici telefonu.
+                    if (event.detail === 0) {
+                        (adjacent ? adjacent.querySelector('button') : input[0]).focus();
+                    }
+                }).appendTo(tag);
+        }
+
+        function choose(option) {
+            if (option.selected) return;
+            option.selected = true;
+            error.remove();
+            input.removeAttr('aria-invalid aria-describedby');
+            addTag(option);
+            tags.scrollTop(tags[0].scrollHeight);
+            close();
+            input.val('').trigger('focus');
+            count();
+        }
+
+        function fold(value) {
+            return value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+
+        function suggest() {
+            close();
+            count();
+            var needle = fold(input.val());
+            if (!needle) return;
+            var matches = options.filter(function (option) {
+                return !option.selected && fold(option.text).includes(needle);
+            });
+            if (!matches.length) {
+                status.text('Žádný další příjemce neodpovídá hledání.');
+                return;
+            }
+            matches.forEach(function (option, index) {
+                $('<div role="option" aria-selected="false"></div>').attr('id', id + '-option-' + index)
+                    .text(option.text).on('click', function () { choose(option); }).appendTo(list);
+            });
+            list.prop('hidden', false);
+            input.attr('aria-expanded', 'true');
+        }
+
+        input.on('input focus', suggest).on('blur', function () {
+            close();
+            count();
+        }).on('keydown', function (event) {
+            var rows = list.children();
+            if (event.key === 'Enter') {
+                // Enter v našeptávači nikdy neodešle zprávu.
+                event.preventDefault();
+                if (active >= 0) rows.eq(active).trigger('click');
+            } else if (event.key === 'Escape') {
+                input.val('');
+                close();
+                count();
+            } else if (rows.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+                event.preventDefault();
+                var step = event.key === 'ArrowDown' ? 1 : -1;
+                active = active < 0 ? (step === 1 ? 0 : rows.length - 1) : (active + step + rows.length) % rows.length;
+                rows.attr('aria-selected', 'false').eq(active).attr('aria-selected', 'true');
+                input.attr('aria-activedescendant', rows[active].id);
+                rows[active].scrollIntoView({ block: 'nearest' });
+            }
+        });
+        list.on('mousedown', function (event) { event.preventDefault(); });
+        picker.on('click', function (event) {
+            if (event.target === this || event.target === tags[0]) input.trigger('focus');
+        });
+
+        options.filter(function (option) { return option.selected; }).forEach(addTag);
+        $(select).attr('id', id + '-source').prop('hidden', true).after(picker, status);
+        input.prop('disabled', !options.length);
+        count();
+    });
+});
+
 // Hledani nabizi pouze odkazy, ktere uz prihlaseny uzivatel vidi v navigaci.
 $(document).ready(function () {
     var form = $('.navbar-search');

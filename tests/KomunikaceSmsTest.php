@@ -14,7 +14,6 @@ use Nette\Application\UI\Form;
 use Nette\Caching\Cache;
 use Nette\Caching\Storages\MemoryStorage;
 use Nette\Database\Table\ActiveRow;
-use Nette\Database\Table\GroupedSelection;
 use Nette\Http;
 use Nette\Security\User;
 use Nette\Utils\ArrayHash;
@@ -156,11 +155,14 @@ class KomunikaceSmsTest extends TestCase
 
     public function testApSuccessCountsOnlySentNumbers(): void {
         $sender = new RecordingSmsSender();
-        $presenter = $this->createPresenter([
+        $numbers = [
             1 => 'neplatné', 2 => '777222555', 3 => 'missing', 4 => '+420 777 222 556', 5 => '',
-        ], $sender);
+        ];
+        // The form has already checked these contacts together with AP membership.
+        $presenter = $this->createPresenter([], $sender);
 
-        Assert::exception(fn () => $presenter->smsallFormSucceded(new Form(), ArrayHash::from(['message' => 'Test'])), AbortException::class);
+        $values = ArrayHash::from(['message' => 'Test', 'prijemci' => [2, 4]], false);
+        Assert::exception(fn () => $presenter->smsallFormSucceded($values, $numbers), AbortException::class);
 
         $this->assertFlash($presenter, 'SMS byla odeslána na 2 čísel.', 'info');
         Assert::same([[['777222555', '+420 777 222 556'], 'Test']], $sender->calls);
@@ -171,7 +173,8 @@ class KomunikaceSmsTest extends TestCase
             $sender = new RecordingSmsSender();
             $presenter = $this->createPresenter($numbers, $sender);
 
-            Assert::exception(fn () => $presenter->smsallFormSucceded(new Form(), ArrayHash::from(['message' => 'Test'])), AbortException::class);
+            $values = ArrayHash::from(['message' => 'Test', 'prijemci' => array_keys($numbers)], false);
+            Assert::exception(fn () => $presenter->smsallFormSucceded($values, $numbers), AbortException::class);
 
             $this->assertFlash($presenter, 'SMS nebyla odeslána. ' . self::NO_NUMBER, 'danger');
             Assert::same([], $sender->calls);
@@ -179,10 +182,10 @@ class KomunikaceSmsTest extends TestCase
     }
 
     public function testGatewayErrorHasNoStackTrace(): void {
-        $values = ArrayHash::from(['message' => 'Test']);
+        $values = ArrayHash::from(['message' => 'Test', 'prijemci' => [1]], false);
         $handlers = [
             fn (SmsPresenter $presenter) => $presenter->smsFormSucceded(new Form(), $values),
-            fn (SmsPresenter $presenter) => $presenter->smsallFormSucceded(new Form(), $values),
+            fn (SmsPresenter $presenter) => $presenter->smsallFormSucceded($values, [1 => '777222555']),
         ];
         foreach ($handlers as $callHandler) {
             $sender = new RecordingSmsSender();
@@ -231,39 +234,13 @@ class KomunikaceSmsTest extends TestCase
     /** @param array<array-key, string> $numbers */
     private function createPresenter(array $numbers, RecordingSmsSender $sender): SmsPresenter {
         $users = new SmsUsers($numbers);
-        $ap = new class ($numbers) extends Model\AP {
-            /** @param array<array-key, string> $numbers */
-            public function __construct(private array $numbers) {
+        $ap = new class () extends Model\AP {
+            public function __construct() {
                 parent::__construct(new OfflineDatabase(), new User(new MemoryUserStorage()));
             }
 
             public function getAP($id): ActiveRow {
-                return new class ($this->numbers) extends ActiveRow {
-                    /** @param array<array-key, string> $numbers */
-                    public function __construct(private array $numbers) {
-                        parent::__construct([], (new OfflineDatabase())->table('Ap'));
-                    }
-
-                    public function related(string $key, ?string $throughColumn = null): GroupedSelection {
-                        return new class ($this->numbers) extends GroupedSelection {
-                            /** @param array<array-key, string> $numbers */
-                            public function __construct(private array $numbers) {
-                                $database = new OfflineDatabase();
-                                parent::__construct($database, $database->getConventions(), 'Uzivatel', 'Ap_id', $database->table('Ap'));
-                            }
-
-                            /** @param string|array<array-key, mixed> $condition */
-                            public function where(string|array $condition, mixed ...$params): static {
-                                return $this;
-                            }
-
-                            /** @return array<array-key, string> */
-                            public function fetchPairs(string|int|\Closure|null $keyOrCallback = null, string|int|null $value = null): array {
-                                return $this->numbers;
-                            }
-                        };
-                    }
-                };
+                return new ActiveRow([], (new OfflineDatabase())->table('Ap'));
             }
 
             /** @param \Nette\Security\User $Uzivatel */

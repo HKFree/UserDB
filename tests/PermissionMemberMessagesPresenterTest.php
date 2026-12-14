@@ -34,6 +34,10 @@ final class PermissionMemberMessagesPresenterTest extends DatabaseTestCase
         $all = str_ends_with($action, 'all');
         $id = $all ? $s->ap->id : $s->member->id;
         $post = ['_do' => $action . 'Form-submit', 'id' => (string) $id, 'from' => '0', 'subject' => 'Permission subject', 'message' => 'Permission message', 'send' => 'Odeslat'];
+        if ($all) {
+            $ids = $this->database->table('Uzivatel')->where('Ap_id', $id)->fetchPairs(null, 'id');
+            $post['prijemci'] = array_map('strval', $ids);
+        }
         $request = fn () => $this->presenters->ui($s->actors[$actor]->id, 'UzivatelMailSms', ['action' => $action, 'id' => $id], 'POST', $post);
         if ($actor !== 'ownSo') {
             $s->assertDenied($request);
