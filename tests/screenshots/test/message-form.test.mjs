@@ -6,7 +6,10 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { desktop, formPage, open, phone, serve, smallPhone } from './form-page.mjs';
 
-const recipients = Array.from({ length: 60 }, (_, index) => `demo${20000 + index}@example.invalid`).join(';');
+const recipients = Array.from({ length: 60 }, (_, index) => {
+    const contact = `demo${20000 + index}${index ? '' : 'x'.repeat(50)}@example.invalid`;
+    return `<option value="${index}" data-name="Demo Člen" data-contact="${contact}" selected>Demo Člen (${contact})</option>`;
+}).join('');
 
 const row = (label, control) => `<tr><th>${label}</th><td>${control} </td></tr>`;
 const label = (field, text) => `<label for="frm-emailallForm-${field}">${text}</label>`;
@@ -21,7 +24,7 @@ const fixture = formPage(`
     ${row(label('from', 'Odesílatel'), '<select name="from" id="frm-emailallForm-from">'
         + '<option value="0" selected>Správce S Velmi Dlouhým Jménem &lt;spravce.s.dlouhou.adresou@example.hkfree.org&gt;</option>'
         + '<option value="1">oblast201@hkfree.org</option></select>')}
-    ${row(label('email', 'Příjemce'), `<textarea name="email" cols="72" rows="20" id="frm-emailallForm-email" disabled>${recipients}</textarea>`)}
+    ${row(label('prijemci', 'Příjemci'), `<select name="prijemci[]" class="ap-recipients" id="frm-emailallForm-prijemci" multiple>${recipients}</select>`)}
     ${row(`${label('subject', 'Předmět')}<span class="required-badge">povinné</span>`,
         '<input type="text" name="subject" size="70" id="frm-emailallForm-subject" required value="Zpráva od správce sítě hkfree.org">')}
     ${row(label('message', 'Text'), '<textarea name="message" cols="72" rows="10" id="frm-emailallForm-message"></textarea>')}
@@ -37,9 +40,9 @@ const geometry = () => {
     };
     return {
         pageWidth: document.documentElement.scrollWidth,
-        fields: ['from', 'email', 'subject', 'message'].map(name => ({
+        fields: ['from', 'prijemci', 'subject', 'message'].map(name => ({
             name,
-            field: box(document.getElementById(`frm-emailallForm-${name}`)),
+            field: box(name === 'prijemci' ? document.querySelector('.recipient-picker') : document.getElementById(`frm-emailallForm-${name}`)),
             label: box(document.querySelector(`label[for="frm-emailallForm-${name}"]`)),
         })),
         send: box(document.querySelector('input[name="send"]')),
@@ -92,6 +95,39 @@ describe('message form on a phone', () => {
     test('on a phone the send button is high enough for a finger', async t => {
         const { send } = await measure(t, phone);
         assert.ok(send.bottom - send.top >= 32, `the button is ${send.bottom - send.top} px high`);
+    });
+
+    test('a long contact wraps and the last of many tags can be removed on a phone', async t => {
+        const page = await open(t, browser, server.origin, phone);
+        const tags = page.locator('.recipient-tag');
+        assert.equal(await tags.count(), 60);
+        assert.ok(await tags.first().evaluate(tag => tag.scrollWidth <= tag.clientWidth));
+        await tags.last().getByRole('button').tap();
+        assert.equal(await tags.count(), 59);
+        const search = page.getByRole('combobox', { name: 'Příjemci' });
+        assert.equal(await search.evaluate(field => field === document.activeElement), false);
+        await page.locator('.recipient-picker').tap({ position: { x: 2, y: 2 } });
+        assert.ok(await search.evaluate(field => field === document.activeElement));
+    });
+
+    test('keyboard removal leaves focus on the next recipient', async t => {
+        const page = await open(t, browser, server.origin, desktop);
+        const remove = page.locator('.recipient-tag button');
+        await remove.first().press('Enter');
+        assert.equal(await remove.count(), 59);
+        assert.ok(await remove.first().evaluate(button => button === document.activeElement));
+    });
+
+    test('all removed members with the same name can be found and added again', async t => {
+        const page = await open(t, browser, server.origin, phone);
+        const remove = page.locator('.recipient-tag button');
+        for (let i = 0; i < 12; i++) await remove.first().tap();
+        await page.getByRole('combobox', { name: 'Příjemci' }).fill('clen');
+        const matches = page.getByRole('listbox').getByRole('option');
+        assert.equal(await matches.count(), 12);
+        await matches.last().tap();
+        assert.equal(await remove.count(), 49);
+        assert.match(await page.locator('.recipient-tag').last().innerText(), /demo20011@example.invalid/);
     });
 
     test('on a desktop the labels stay left of the fields, which keep their width in characters', async t => {

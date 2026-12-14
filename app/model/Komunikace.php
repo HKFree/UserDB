@@ -28,8 +28,17 @@ class Komunikace
             if ($u === null) {
                 throw new SmsSenderException('Účastník pro odeslání SMS nebyl nalezen.');
             }
-            if ($this->smsSender->checkCzechNumber($u->telefon)) {
-                $cisla[] = $u->telefon;
+            $cisla[] = $u->telefon;
+        }
+        return $this->posliSmsNaCisla($cisla, $zprava);
+    }
+
+    /** @param list<string> $telefony */
+    public function posliSmsNaCisla(array $telefony, string $zprava): int {
+        $cisla = [];
+        foreach ($telefony as $telefon) {
+            if ($this->jePlatneCisloProSms($telefon)) {
+                $cisla[] = $telefon;
             }
         }
 
@@ -41,9 +50,13 @@ class Komunikace
         return count($cisla);
     }
 
+    public function jePlatneCisloProSms(string $telefon): bool {
+        return $this->smsSender->checkCzechNumber($telefon);
+    }
+
     /** @param int|string $uid */
     public function maValidniCislo($uid): bool {
         $u = $this->uzivatel->getUzivatel($uid);
-        return $u !== null && $this->smsSender->checkCzechNumber($u->telefon);
+        return $u !== null && $this->jePlatneCisloProSms($u->telefon);
     }
 }

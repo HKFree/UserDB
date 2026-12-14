@@ -9,8 +9,6 @@ use Nette\Database\Table\ActiveRow;
 use Nette\Database\Table\Selection;
 use Nette\Mail\Message;
 use Nette\Utils\ArrayHash;
-use Nette\Utils\Validators;
-use App\Components;
 use App\Services\SmsSenderException;
 
 /**
@@ -201,60 +199,81 @@ class UzivatelMailSmsPresenter extends UzivatelPresenter
         $ap = $this->ap->getAP($this->getParameter('id'));
         $this->template->canViewOrEdit = $this->smiPsatCelemuAp();
         $this->template->ap = $ap;
-        $this->template->vyrazeniClenove = $ap === null ? [] : $this->clenoveApSOznacenouAdresou($ap);
+        $this->template->vyrazeniClenove = $ap !== null && $this->template->canViewOrEdit ? $this->clenoveApSOznacenouAdresou($ap) : [];
         $this->predejStavOdesilatele();
     }
 
     protected function createComponentEmailallForm(): Form {
+        $ap = $this->apProZpravu();
         $form = new Form($this, "emailallForm");
-        $form->addHidden('id');
-
-        $oblastMail = null;
-        $ap = null;
-        if ($this->maVyplnenyParametr('id')) {
-            $ap = $this->ap->getAP($this->getParameter('id'));
-            if ($ap === null) {
-                $this->error('AP nebylo nalezeno.');
-            }
-            $oblastMail = 'oblast'.$ap->Oblast_id.'@hkfree.org';
-        }
+        $form->addHidden('id', $ap->id);
+        $oblastMail = 'oblast'.$ap->Oblast_id.'@hkfree.org';
         $odesilatele = $this->odesilatele($oblastMail);
         $form->addSelect('from', 'Odesílatel', $odesilatele)->setDefaultValue(array_key_first($odesilatele));
 
-        // Zakázané pole prohlížeč neposílá; hodnotu proto dostane i formulář vrácený s chybou.
-        $form->addTextArea('email', 'Příjemce', 72, 20)->setDisabled(true)
-            ->setDefaultValue($ap === null ? null : $this->adresyClenuAp($ap));
-        $form->addText('subject', 'Předmět', 70)->setRequired('Zadejte předmět');
+        $adresy = $this->pridejPrijemce($form, $ap, sms: false);
+        $form->addText('subject', 'Předmět', 70)->setRequired('Zadejte předmět')
+            ->setDefaultValue('Zpráva od správce sítě hkfree.org');
         $form->addTextArea('message', 'Text', 72, 10);
 
         $form->addSubmit('send', 'Odeslat')->setAttribute('class', 'btn btn-success btn-xs btn-white');
 
-        $form->onSuccess[] = array($this, 'emailallFormSucceded');
-
-        $submitujeSe = ($form->isAnchored() && $form->isSubmitted() !== false);
-        if ($ap !== null && $submitujeSe === false) {
-            $form->setValues($ap);
-            $form->setDefaults(array(
-                    'from' => array_key_first($odesilatele),
-                    'subject' => 'Zpráva od správce sítě hkfree.org',
-                ));
-        }
+        $form->onSuccess[] = fn (Form $form, ArrayHash $values) => $this->emailallFormSucceded($values, $adresy, $oblastMail);
 
         return $form;
     }
 
-    /** Adresy oddělené středníkem, jak je ukazuje pole Příjemce. */
-    private function adresyClenuAp(ActiveRow $ap): string {
-        return join(';', $this->adresatiAp($ap));
+    private function apProZpravu(): ActiveRow {
+        $ap = $this->ap->getAP($this->getParameter('id'));
+        if ($ap === null) {
+            $this->error('AP nebylo nalezeno.');
+        }
+        $this->vyzadujOpravneni($this->ap->canViewOrEditAP($ap->id, $this->getUser()));
+        return $ap;
     }
 
     /**
-     * Platné adresy aktivních členů AP. Adresu označenou jako neplatnou vynechá, stejně jako mailing list.
-     * @return list<string>
+     * Našeptávač hledá ve stejném seznamu, ze kterého formulář při POST znovu ověří výběr.
+     * @return array<int, string> Kontakty podle ID člena.
      */
-    private function adresatiAp(ActiveRow $ap): array {
-        $emaily = $this->aktivniClenoveAp($ap)->where('email_invalid', 0)->fetchPairs('id', 'email');
-        return array_values(array_filter($emaily, static fn (mixed $email): bool => Validators::isEmail($email)));
+    private function pridejPrijemce(Form $form, ActiveRow $ap, bool $sms): array {
+        $clenove = $this->aktivniClenoveAp($ap)->order('prijmeni, jmeno, id');
+        if ($sms === false) {
+            $clenove->where('email_invalid', 0);
+        }
+        $nabidka = $kontakty = $jmena = [];
+        foreach ($clenove as $clen) {
+            $platny = $sms ? $this->komunikace->jePlatneCisloProSms($clen->telefon ?? '') : $this->maPlatnyEmail($clen);
+            if ($platny === false) {
+                continue;
+            }
+            $kontakt = $sms ? $clen->telefon : $clen->email;
+            $kontakty[$clen->id] = $kontakt;
+            $jmena[$clen->id] = trim($clen->jmeno . ' ' . $clen->prijmeni);
+            $nabidka[$clen->id] = $jmena[$clen->id] . ' (' . $kontakt . ')';
+        }
+        $prijemci = $form->addMultiSelect('prijemci', 'Příjemci', $nabidka, 8)
+            ->setHtmlAttribute('class', 'ap-recipients')
+            ->setOptionAttribute('data-name:', $jmena)
+            ->setOptionAttribute('data-contact:', $kontakty)
+            ->setDefaultValue(array_keys($nabidka));
+
+        $form->onValidate[] = static function (Form $form) use ($prijemci, $sms): void {
+            // Nette vynechá vnořená pole už při načtení a cizí ID při getValue().
+            $data = $form->getHttpData();
+            $odeslane = is_array($data) ? $data['prijemci'] ?? [] : [];
+            if (is_array($odeslane) === false || array_filter($odeslane, 'is_scalar') !== $odeslane
+                || count($prijemci->getRawValue()) !== count($prijemci->getValue())) {
+                $prijemci->addError('Některé příjemce už nelze vybrat. Zkontrolujte výběr příjemců a odešlete zprávu znovu.');
+            } elseif ($prijemci->getValue() === []) {
+                $prijemci->addError('Vyberte alespoň jednoho příjemce.');
+                if ($prijemci->getItems() === []) {
+                    $kontakt = $sms ? 'platné české telefonní číslo' : 'platnou e-mailovou adresu';
+                    $form->addError('V AP není nikdo, komu by zpráva přišla. Žádný aktivní člen nemá ' . $kontakt . '.');
+                }
+            }
+        };
+        return $kontakty;
     }
 
     /**
@@ -270,29 +289,20 @@ class UzivatelMailSmsPresenter extends UzivatelPresenter
         return $ap->related('Uzivatel.Ap_id')->where(Model\Uzivatel::AKTIVNI_CLEN);
     }
 
-    /** @param ArrayHash<mixed> $values */
-    public function emailallFormSucceded(Form $form, ArrayHash $values): void {
+    /**
+     * @param ArrayHash<mixed> $values
+     * @param array<int, string> $adresy
+     */
+    public function emailallFormSucceded(ArrayHash $values, array $adresy, string $oblastMail): void {
         $this->vyzadujOpravneni($this->smiPsatCelemuAp());
-        $idUzivatele = $values->id;
-
-        $ap = $this->ap->getAP($this->getParameter('id'));
-        if ($ap === null) {
-            $this->error('AP nebylo nalezeno.');
-        }
-        $adresati = $this->adresatiAp($ap);
-        if ($adresati === []) {
-            // Zprávu bez příjemců by SMTP server odmítl.
-            $form->addError('V AP není nikdo, komu by zpráva přišla: žádný aktivní člen nemá platnou e-mailovou adresu.');
-            return;
-        }
 
         $mail = new Message();
-        $this->nastavOdesilatele($mail, $values->from, 'oblast'.$ap->Oblast_id.'@hkfree.org');
+        $this->nastavOdesilatele($mail, $values->from, $oblastMail);
         $mail->setSubject($values->subject)
             ->setBody($values->message);
 
-        foreach ($adresati as $email) {
-            $mail->addBcc($email);
+        foreach ($values->prijemci as $id) {
+            $mail->addBcc($adresy[$id]);
         }
 
         $this->mailer->send($mail);
@@ -343,7 +353,7 @@ class UzivatelMailSmsPresenter extends UzivatelPresenter
             $this->error('Účastník nebyl nalezen.');
         }
 
-        $this->sendSMSAndValidate([ $user->id ], $values->message);
+        $this->sendSMSAndValidate([$user->telefon ?? ''], $values->message);
 
         $this->redirect('Uzivatel:show', array('id' => $this->getParameter('id')));
     }
@@ -354,66 +364,36 @@ class UzivatelMailSmsPresenter extends UzivatelPresenter
     }
 
     protected function createComponentSmsallForm(): Form {
+        $ap = $this->apProZpravu();
         $form = new Form($this, "smsallForm");
-        $form->addHidden('id');
+        $form->addHidden('id', $ap->id);
 
-        $form->addTextArea('komu', 'Příjemce', 72, 20)->setDisabled(true);
+        $telefony = $this->pridejPrijemce($form, $ap, sms: true);
         $form->addTextArea('message', 'Text', 72, 10);
 
         $form->addSubmit('send', 'Odeslat')->setAttribute('class', 'btn btn-success btn-xs btn-white');
 
-        $form->onSuccess[] = array($this, 'smsallFormSucceded');
-
-        $submitujeSe = ($form->isAnchored() && $form->isSubmitted() !== false);
-        if ($this->maVyplnenyParametr('id') && $submitujeSe === false) {
-            $ap = $this->ap->getAP($this->getParameter('id'));
-            if ($ap === null) {
-                $this->error('AP nebylo nalezeno.');
-            }
-            $telefony = $ap->related('Uzivatel.Ap_id')->where(Model\Uzivatel::AKTIVNI_CLEN)->fetchPairs('id', 'telefon');
-            $validni = [];
-            foreach ($telefony as $tl) {
-                if (in_array($tl, [null, '', '0'], true) === false && $tl !== 'missing') {
-                    $validni[] = $tl;
-                }
-            }
-            $tls = join(",", $validni);
-
-            $form->setValues($ap);
-            $form->setDefaults(array(
-                    'komu' => $tls
-                ));
-        }
+        $form->onSuccess[] = fn (Form $form, ArrayHash $values) => $this->smsallFormSucceded($values, $telefony);
 
         return $form;
     }
 
-    /** @param ArrayHash<mixed> $values */
-    public function smsallFormSucceded(Form $form, ArrayHash $values): void {
+    /**
+     * @param ArrayHash<mixed> $values
+     * @param array<int, string> $telefony
+     */
+    public function smsallFormSucceded(ArrayHash $values, array $telefony): void {
         $this->vyzadujOpravneni($this->smiPsatCelemuAp());
-        $ap = $this->ap->getAP($this->getParameter('id'));
-        if ($ap === null) {
-            $this->error('AP nebylo nalezeno.');
-        }
-
-        $telefony = $ap->related('Uzivatel.Ap_id')->where(Model\Uzivatel::AKTIVNI_CLEN)->fetchPairs('id', 'telefon');
-
-        $validni = [];
-        foreach ($telefony as $uid => $tl) {
-            if (in_array($tl, [null, '', '0'], true) === false && $tl !== 'missing') {
-                $validni[] = $uid;
-            }
-        }
-
-        $this->sendSMSAndValidate($validni, $values->message);
+        $vybrane = array_intersect_key($telefony, array_flip($values->prijemci));
+        $this->sendSMSAndValidate(array_values($vybrane), $values->message);
 
         $this->redirect('UzivatelList:list', array('id' => $this->getParameter('id')));
     }
 
-    /** @param array<array-key, int|string> $uzivateleID */
-    private function sendSMSAndValidate(array $uzivateleID, string $message): void {
+    /** @param list<string> $telefony */
+    private function sendSMSAndValidate(array $telefony, string $message): void {
         try {
-            $pocetCisel = $this->komunikace->posliSMS($uzivateleID, $message);
+            $pocetCisel = $this->komunikace->posliSmsNaCisla($telefony, $message);
             $this->flashMessage('SMS byla odeslána na ' . $pocetCisel . ' čísel.');
         } catch (SmsSenderException $e) {
             $this->flashMessage('SMS nebyla odeslána. ' . $e->getMessage(), "danger");

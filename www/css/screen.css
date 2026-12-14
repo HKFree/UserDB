@@ -691,6 +691,107 @@ table.form>tbody>tr>td>textarea {
     min-height: 96px;
 }
 
+.recipient-picker {
+    position: relative;
+    background: var(--udb-bg-ffffff);
+    border: 1px solid var(--udb-line-c2c8cf);
+    border-radius: 3px;
+    padding: 6px;
+    cursor: text;
+}
+
+.recipient-picker:focus-within {
+    border-color: var(--udb-line-5b9bd8);
+    box-shadow: 0 0 0 3px var(--udb-shadow-428bca-a25);
+}
+
+.recipient-tags {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr));
+    gap: 5px;
+    max-height: min(250px, 35vh);
+    overflow-y: auto;
+}
+
+.recipient-tag {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 9px;
+    background: var(--udb-bg-eaf3fc);
+    border-radius: 4px;
+    color: var(--udb-text-333333);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.recipient-tag small {
+    display: block;
+    font-size: 13px;
+    font-weight: normal;
+    color: var(--udb-text-4b5563);
+}
+
+.recipient-tag button {
+    flex: 0 0 36px;
+    align-self: stretch;
+    min-height: 46px;
+    border: 0;
+    background: none;
+    font-size: 21px;
+    color: var(--udb-text-2165ae);
+}
+
+.recipient-tag button:hover,
+.recipient-tag button:focus-visible {
+    background: var(--udb-bg-e6ebf1);
+    color: var(--udb-text-b42318);
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+.main .recipient-picker input[type="search"],
+.main .recipient-picker input[type="search"]:focus {
+    width: 100%;
+    padding: 6px 3px 2px;
+    color: var(--udb-text-333333);
+    background: none;
+    border: 0;
+    outline: 0;
+    box-shadow: none;
+}
+
+.recipient-status {
+    margin-top: 4px;
+    color: var(--udb-text-555555);
+    font-size: 13px;
+}
+
+.recipient-suggestions {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    max-height: 32vh;
+    overflow-y: auto;
+    background: var(--udb-bg-ffffff);
+    border: 1px solid var(--udb-line-c2c8cf);
+    box-shadow: 0 3px 8px var(--udb-shadow-000000-a12);
+}
+
+.recipient-suggestions [role="option"] {
+    padding: 10px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.recipient-suggestions [role="option"]:hover,
+.recipient-suggestions [aria-selected="true"] {
+    background: var(--udb-bg-eaf3fc);
+    box-shadow: inset 3px 0 var(--udb-line-428bca);
+}
+
 .ipform,
 .subnetform,
 .apiklicform {
@@ -3167,6 +3268,7 @@ html {
 /* Pole, u kterého server vrátil chybu, má červený rámeček jako chyba z prohlížeče. */
 .main table.form > tbody > tr > td:has(> .text-danger) > input:not([type="checkbox"]):not([type="radio"]),
 .main table.form > tbody > tr > td:has(> .text-danger) > select,
+.main table.form > tbody > tr > td:has(> .text-danger) > .recipient-picker,
 .main table.form > tbody > tr > td:has(> .text-danger) > textarea {
     border-color: var(--udb-line-c9302c);
     box-shadow: 0 0 0 3px var(--udb-shadow-c9302c-a18);
