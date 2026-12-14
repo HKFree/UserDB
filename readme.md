@@ -22,9 +22,12 @@ php bin/console migrations:continue
 
 ## Development
 
+Use [OpenSpec in UserDB](docs/userdb_openspec.md) to agree on behaviour across roles or states,
+check the implementation against scenarios and link the specification to an issue and a pull request.
+
 ### Tests with Flox
 
-Tests run in the project's Flox environment (tested with Flox 1.19.4). The committed environment provides PHP 8.2 with the PCOV coverage driver, Composer, MariaDB 10.11.19, InfluxDB 2.7.12 and LibreOffice for Apple Silicon macOS and x86_64 Linux, including CI. PHP in the environment reads `scripts/userdb_php/php.ini`, selected through `PHPRC` on activation; the file keeps `max_input_vars` at the value of the production image.
+Tests run in the project's Flox environment (tested with Flox 1.19.4). The committed environment provides PHP 8.2 with the PCOV coverage driver, Composer, MariaDB 10.11.19, InfluxDB 2.7.12, LibreOffice and OpenSpec for Apple Silicon macOS and x86_64 Linux, including CI. PHP in the environment reads `scripts/userdb_php/php.ini`, selected through `PHPRC` on activation; the file keeps `max_input_vars` at the value of the production image.
 
 Check availability with `flox --version`. If Flox is missing, install the current release:
 

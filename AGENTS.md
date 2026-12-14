@@ -41,6 +41,9 @@ výsledkem. Skill nebo plugin je jen pomůcka: když ho nemáš, splň pravidlo 
 1. **Zadání.** Přečti paměť projektu. Když ze zadání neplyne, co má být
    výsledkem, zeptej se dřív, než začneš psát kód. Pracuj ve vlastní větvi,
    ne v `master`; jak ji pojmenovat, říká oddíl Název větve a worktree.
+   Když změna zasahuje do existující specifikace nebo je potřeba ujasnit
+   chování pro více rolí či stavů, popiš scénáře před implementací podle
+   [postupu pro OpenSpec](docs/userdb_openspec.md).
 2. **Test napřed.** U chyby napiš nejdřív test, který ji předvede, a ověř, že
    padá. Nové nebo změněné chování dostane test ve stejné změně; i ten musí
    bez změny padat. Bez testu smí zůstat jen změna, která chování nemění:
@@ -145,7 +148,7 @@ Review proběhne před odevzdáním zadavateli, i u malé změny a u dokumentace
 ## Příkazy
 
 Vývoj i testy běží v projektovém Flox prostředí (PHP 8.2, Composer, MariaDB,
-InfluxDB, LibreOffice, Node pro nástroje v `tests/e2e` a `tests/screenshots`). Co vývoj
+InfluxDB, LibreOffice, OpenSpec, Node pro nástroje v `tests/e2e` a `tests/screenshots`). Co vývoj
 nebo testy potřebují spustit, přidej do Floxu, ne do návodu k ruční instalaci; Chromium si
 stahuje Playwright sám. Před testováním ověř dostupnost Floxu pomocí `flox --version`.
 Pokud není dostupný, nabídni uživateli návod k instalaci a tutoriál použití z
@@ -278,6 +281,7 @@ npx skills add stablyai/orca
 | `fio2userdb/`, `stvConnector/`, `ucetniReporty/`, `pdfGenerator/` | samostatné služby (Perl, Python, PHP) s vlastním Dockerfile |
 | `lib/phpqrcode/` | cizí knihovna, neupravuj ji |
 | `phpstan/` | stuby knihoven pro PHPStan a vlastní pravidla v `phpstan/Rules/` |
+| `openspec/` | [OpenSpec](docs/userdb_openspec.md) pro návrhy změn v `changes/`, archiv v `changes/archive/` a platné specifikace v `specs/` |
 | `specs/` | seznam bezpečnostních nálezů |
 
 ## Kód

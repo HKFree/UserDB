@@ -34,6 +34,10 @@
         "pkg-path": "nodejs_26",
         "pkg-group": "nodejs"
       },
+      "openspec": {
+        "pkg-path": "openspec",
+        "pkg-group": "openspec"
+      },
       "pcov": {
         "pkg-path": "php82Extensions.pcov"
       },
@@ -59,6 +63,9 @@
         "pkg-path": "zip",
         "pkg-group": "pdf"
       }
+    },
+    "vars": {
+      "OPENSPEC_TELEMETRY": "0"
     },
     "hook": {
       "on-activate": "socket_id=$(php -r 'echo substr(hash(\"sha256\", getenv(\"FLOX_ENV_CACHE\")), 0, 20);')\nexport USERDB_MARIADB_SOCKET=\"/tmp/userdb-mariadb-$(id -u)-$socket_id/mysql.sock\"\nexport PHPRC=\"$FLOX_ENV_PROJECT/scripts/userdb_php\"\nif [ -z \"${USERDB_LIBREOFFICE:-}\" ]; then\n  if [ -d \"$FLOX_ENV/Applications/LibreOffice.app\" ]; then\n    export USERDB_LIBREOFFICE=\"$FLOX_ENV/Applications/LibreOffice.app/Contents/MacOS/soffice\"\n  else\n    export USERDB_LIBREOFFICE=\"$FLOX_ENV/bin/libreoffice\"\n  fi\nfi\n"
@@ -197,6 +204,65 @@
       },
       "system": "x86_64-linux",
       "group": "mariadb",
+      "priority": 5
+    },
+    {
+      "attr_path": "nodejs_26",
+      "broken": false,
+      "derivation": "/nix/store/q8dk9pwxcm64brf1wkddrk058blfgx4h-nodejs-26.13.1.drv",
+      "description": "Event-driven I/O framework for the V8 JavaScript engine",
+      "install_id": "nodejs",
+      "license": "MIT",
+      "locked_url": "https://github.com/flox/nixpkgs?rev=2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
+      "name": "nodejs-26.13.1",
+      "pname": "nodejs_26",
+      "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
+      "rev_count": 1125864,
+      "rev_date": "2026-11-21T04:16:29Z",
+      "scrape_date": "2026-11-22T05:47:30.691657Z",
+      "stabilities": [
+        "unstable"
+      ],
+      "unfree": false,
+      "version": "26.13.1",
+      "outputs_to_install": [
+        "out"
+      ],
+      "outputs": {
+        "out": "/nix/store/a1w6d4q0cvrih7vnk3spf274c8ds438i-nodejs-26.13.1"
+      },
+      "system": "aarch64-darwin",
+      "group": "nodejs",
+      "priority": 5
+    },
+    {
+      "attr_path": "nodejs_26",
+      "broken": false,
+      "derivation": "/nix/store/4c1vj0srpsnbqqcxz05z07yss8q4gcc2-nodejs-26.13.1.drv",
+      "description": "Event-driven I/O framework for the V8 JavaScript engine",
+      "install_id": "nodejs",
+      "license": "MIT",
+      "locked_url": "https://github.com/flox/nixpkgs?rev=2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
+      "name": "nodejs-26.13.1",
+      "pname": "nodejs_26",
+      "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
+      "rev_count": 1125864,
+      "rev_date": "2026-11-21T04:16:29Z",
+      "scrape_date": "2026-11-22T06:41:47.915757Z",
+      "stabilities": [
+        "unstable"
+      ],
+      "unfree": false,
+      "version": "26.13.1",
+      "outputs_to_install": [
+        "out",
+        "out"
+      ],
+      "outputs": {
+        "out": "/nix/store/d9i3p0ykvcz4f3jnpgjxmr7xa5yikibc-nodejs-26.13.1"
+      },
+      "system": "x86_64-linux",
+      "group": "nodejs",
       "priority": 5
     },
     {
@@ -653,62 +719,61 @@
       "priority": 5
     },
     {
-      "attr_path": "nodejs_26",
+      "attr_path": "openspec",
       "broken": false,
-      "derivation": "/nix/store/q8dk9pwxcm64brf1wkddrk058blfgx4h-nodejs-26.13.1.drv",
-      "description": "Event-driven I/O framework for the V8 JavaScript engine",
-      "install_id": "nodejs",
+      "derivation": "/nix/store/nkgkl4dqqkanmnn6rwjbkmil3cs60v01-openspec-2.3.0.drv",
+      "description": "AI-native system for spec-driven development",
+      "install_id": "openspec",
       "license": "MIT",
-      "locked_url": "https://github.com/flox/nixpkgs?rev=2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
-      "name": "nodejs-26.13.1",
-      "pname": "nodejs_26",
-      "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
-      "rev_count": 1125864,
-      "rev_date": "2026-11-21T04:16:29Z",
-      "scrape_date": "2026-11-22T05:47:30.691657Z",
+      "locked_url": "https://github.com/flox/nixpkgs?rev=a349d4b3ce421fa2a68b233bf13609665ebf0884",
+      "name": "openspec-2.3.0",
+      "pname": "openspec",
+      "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
+      "rev_count": 1139489,
+      "rev_date": "2026-12-09T18:26:48Z",
+      "scrape_date": "2026-12-12T05:50:39.425521Z",
       "stabilities": [
         "unstable"
       ],
       "unfree": false,
-      "version": "26.13.1",
+      "version": "2.3.0",
       "outputs_to_install": [
         "out"
       ],
       "outputs": {
-        "out": "/nix/store/a1w6d4q0cvrih7vnk3spf274c8ds438i-nodejs-26.13.1"
+        "out": "/nix/store/4rwih10kzbdm1nwv39wc3vaxpxbdpaqy-openspec-2.3.0"
       },
       "system": "aarch64-darwin",
-      "group": "nodejs",
+      "group": "openspec",
       "priority": 5
     },
     {
-      "attr_path": "nodejs_26",
+      "attr_path": "openspec",
       "broken": false,
-      "derivation": "/nix/store/4c1vj0srpsnbqqcxz05z07yss8q4gcc2-nodejs-26.13.1.drv",
-      "description": "Event-driven I/O framework for the V8 JavaScript engine",
-      "install_id": "nodejs",
+      "derivation": "/nix/store/srf58ajd0nw1x8grbivgv7xdwd9gavwi-openspec-2.3.0.drv",
+      "description": "AI-native system for spec-driven development",
+      "install_id": "openspec",
       "license": "MIT",
-      "locked_url": "https://github.com/flox/nixpkgs?rev=2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
-      "name": "nodejs-26.13.1",
-      "pname": "nodejs_26",
-      "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
-      "rev_count": 1125864,
-      "rev_date": "2026-11-21T04:16:29Z",
-      "scrape_date": "2026-11-22T06:41:47.915757Z",
+      "locked_url": "https://github.com/flox/nixpkgs?rev=a349d4b3ce421fa2a68b233bf13609665ebf0884",
+      "name": "openspec-2.3.0",
+      "pname": "openspec",
+      "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
+      "rev_count": 1139489,
+      "rev_date": "2026-12-09T18:26:48Z",
+      "scrape_date": "2026-12-12T06:48:24.193595Z",
       "stabilities": [
         "unstable"
       ],
       "unfree": false,
-      "version": "26.13.1",
+      "version": "2.3.0",
       "outputs_to_install": [
-        "out",
         "out"
       ],
       "outputs": {
-        "out": "/nix/store/d9i3p0ykvcz4f3jnpgjxmr7xa5yikibc-nodejs-26.13.1"
+        "out": "/nix/store/8rs6irqdkp2l7iriz04mqayxa22hdaq0-openspec-2.3.0"
       },
       "system": "x86_64-linux",
-      "group": "nodejs",
+      "group": "openspec",
       "priority": 5
     }
   ]

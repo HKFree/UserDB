@@ -1,0 +1,15 @@
+schema: spec-driven
+
+context: |
+  UserDB spravuje členy a síť HKFree.org. Řiď se pravidly v AGENTS.md.
+  Piš česky, zachovej nadpisy a klíčová slova formátu OpenSpec.
+  Repozitář je veřejný. Používej jen smyšlená data, vynech tajné údaje
+  i podrobnosti neopravených bezpečnostních chyb.
+
+rules:
+  proposal:
+    - Pokud má změna GitHub issue, uveď odkaz na něj.
+  specs:
+    - Popiš pozorovatelné chování. U oprávnění uveď povolený i zamítnutý přístup.
+  tasks:
+    - U změny chování začni testem, který bez úpravy selže. Ke každému scénáři přiřaď test nebo konkrétní kontrolu.
