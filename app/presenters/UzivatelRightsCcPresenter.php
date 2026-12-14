@@ -234,8 +234,6 @@ class UzivatelRightsCcPresenter extends UzivatelPresenter
         $typCC = $this->typCestnehoClenstvi->getTypCestnehoClenstvi()->fetchPairs('id', 'text');
 
         $rights = $form->addDynamic('rights', function (Container $right) use ($typCC) {
-            $right->addHidden('zadost_podal')->setAttribute('class', 'id ip');
-            $right->addHidden('zadost_podana')->setAttribute('class', 'id ip');
             $right->addHidden('Uzivatel_id')->setAttribute('class', 'id ip');
             $right->addHidden('id')->setAttribute('class', 'id ip');
 
@@ -299,8 +297,6 @@ class UzivatelRightsCcPresenter extends UzivatelPresenter
         $newUserIPIDs = array();
         foreach ($prava as $pravo) {
             $pravo->Uzivatel_id = $idUzivatele;
-            $pravo->zadost_podal = $this->getIdentity()->getUid();
-            $pravo->zadost_podana = new Nette\Utils\DateTime();
             $pravoId = $pravo->id;
 
             if (in_array($pravo->schvaleno ?? null, [null, 0, '0'], true) || $this->smiSchvalitCc() === false) {
@@ -309,6 +305,8 @@ class UzivatelRightsCcPresenter extends UzivatelPresenter
             }
 
             if (in_array($pravo->id, [null, '', 0, '0'], true)) {
+                $pravo->zadost_podal = $this->getIdentity()->getUid();
+                $pravo->zadost_podana = new Nette\Utils\DateTime();
                 $pravoId = $this->cestneClenstviUzivatele->insertRow($pravo)->id;
 
                 $mail = new Message();

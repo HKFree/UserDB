@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Test;
 
+use Nette\Application\BadRequestException;
 use Nette\Database\Table\ActiveRow;
 use Nette\Mail\SendException;
 use Tester\Assert;
@@ -11,9 +12,8 @@ use Tester\Assert;
 require_once __DIR__ . '/bootstrap.php';
 
 /**
- * A decision about honorary membership is announced to the proposer and to the member.
- * Either address can be invalid in the database; the decision must still be saved and
- * the approver told who did not get the notification (issue #302).
+ * Only the proposer receives a decision about honorary membership (#354).
+ * Failed notifications must not prevent saving the decisions (#302).
  */
 final class SpravaCcNotificationPresenterTest extends DatabaseTestCase
 {
@@ -36,13 +36,15 @@ final class SpravaCcNotificationPresenterTest extends DatabaseTestCase
             'proposer invalid, approved' => [false, true, 1],
             'member invalid, approved' => [true, false, 1],
             'both invalid, approved' => [false, false, 1],
+            'both addresses valid, rejected' => [true, true, 2],
             'proposer invalid, rejected' => [false, true, 2],
+            'member invalid, rejected' => [true, false, 2],
             'both invalid, rejected' => [false, false, 2],
         ];
     }
 
     /** @dataProvider recipientCases */
-    public function testDecisionIsSavedAndUnreachablePeopleAreReported(bool $proposerValid, bool $memberValid, int $state): void {
+    public function testDecisionIsSavedAndOnlyTheProposerIsNotified(bool $proposerValid, bool $memberValid, int $state): void {
         $proposer = $this->person('Navrhovatelka', $proposerValid);
         $member = $this->person('Čestný', $memberValid);
         $request = $this->request($member, $proposer);
@@ -52,24 +54,60 @@ final class SpravaCcNotificationPresenterTest extends DatabaseTestCase
         PermissionScenario::assertRedirect($result, 'sprava-cc/schvalovanicc');
         Assert::same($state, $this->requireRow($this->database->table('CestneClenstviUzivatele')->get($request->id))->schvaleno);
 
-        $recipients = array_fill_keys(array_merge(
-            $proposerValid ? [$proposer->email] : [],
-            $memberValid ? [$member->email] : [],
-        ), null);
         $messages = $this->container->getByType(RecordingMailer::class)->messages;
-        Assert::same($recipients === [] ? [] : [$recipients], array_map(static fn ($mail) => $mail->getHeader('To'), $messages));
+        if ($proposerValid) {
+            Assert::count(1, $messages);
+            Assert::same([$proposer->email => null], $messages[0]->getHeader('To'));
+            Assert::same([], $result->flashes);
+            return;
+        }
 
-        $unreachable = array_merge(
-            $proposerValid ? [] : ["navrhovatel Jana Navrhovatelka [$proposer->id]"],
-            $memberValid ? [] : ['sám člen'],
-        );
-        Assert::same($unreachable === [] ? [] : [sprintf(
-            'Žádost o čestné členství pro člena Jana Čestný [%d] je %s. Oznámení e-mailem nedostal %s: v UserDB %s platnou e-mailovou adresu. Výsledek je potřeba sdělit jinak.',
+        Assert::same([], $messages);
+        Assert::same([sprintf(
+            'Žádost o čestné členství pro člena Jana Čestný [%d] je %s. Navrhovatel Jana Navrhovatelka [%d] nemá v UserDB platnou e-mailovou adresu. Výsledek mu sdělte jinak.',
             $member->id,
             $state === 1 ? 'schválena' : 'zamítnuta',
-            implode(' ani ', $unreachable),
-            count($unreachable) === 1 ? 'nemá' : 'nemají',
+            $proposer->id,
         )], $result->flashes);
+    }
+
+    public function testEditingMemberRequestKeepsProposerAndSubmissionDate(): void {
+        $member = $this->person('Čestný', true);
+        $proposer = $this->person('Navrhovatelka', true);
+        $request = $this->request($member, $proposer);
+        $row = [
+            'id' => (string) $request->id, 'TypCestnehoClenstvi_id' => (string) $request->TypCestnehoClenstvi_id,
+            'plati_od' => '2026-01-01', 'plati_do' => '', 'schvaleno' => '0', 'poznamka' => 'Upravená žádost',
+            'zadost_podal' => (string) $this->approver->id, 'zadost_podana' => '2026-02-01',
+        ];
+        $result = $this->presenters->ui($this->approver->id, 'UzivatelRightsCc', ['action' => 'editcc', 'id' => $member->id], 'POST', [
+            '_do' => 'uzivatelCCForm-submit', 'id' => (string) $member->id, 'rights' => [$request->id => $row], 'save' => 'Uložit',
+        ]);
+
+        PermissionScenario::assertRedirect($result, 'uzivatel/show/' . $member->id);
+        $stored = $this->requireRow($this->database->table('CestneClenstviUzivatele')->get($request->id));
+        Assert::same('Upravená žádost', $stored->poznamka);
+        Assert::same($proposer->id, $stored->zadost_podal);
+        Assert::same('2026-01-01', $stored->zadost_podana->format('Y-m-d'));
+        Assert::same([], $this->container->getByType(RecordingMailer::class)->messages);
+    }
+
+    /** @return list<array{string}> */
+    public function participantFields(): array {
+        return [['zadost_podal'], ['Uzivatel_id']];
+    }
+
+    /** @dataProvider participantFields */
+    public function testStaleParticipantsPreventSavingAndSending(string $field): void {
+        $request = $this->request($this->person('Čestný', true), $this->person('Navrhovatelka', true));
+        $decision = $this->decision($request, 1);
+        $decision[$field] = (string) $this->approver->id;
+
+        Assert::exception(fn () => $this->submit([$decision]), BadRequestException::class, 'Účastník nebyl nalezen.', 404);
+        $stored = $this->requireRow($this->database->table('CestneClenstviUzivatele')->get($request->id));
+        Assert::same(0, $stored->schvaleno);
+        Assert::same($request->$field, $stored->$field);
+        Assert::same([], $this->container->getByType(RecordingMailer::class)->messages);
     }
 
     /** @return array<string, array{string}> */
@@ -78,24 +116,34 @@ final class SpravaCcNotificationPresenterTest extends DatabaseTestCase
     }
 
     /** @dataProvider unusableAddressCases */
-    public function testEveryUnusableAddressIsSkipped(string $address): void {
-        $proposer = $this->person('Navrhovatelka', true);
-        $member = $this->person('Čestný', false);
-        $member->update(['email' => $address]);
+    public function testUnusableProposerAddressDoesNotFallBackToMember(string $address): void {
+        $proposer = $this->person('Navrhovatelka', false);
+        $proposer->update(['email' => $address]);
+        $member = $this->person('Čestný', true);
         $request = $this->request($member, $proposer);
+
+        $result = $this->submit([$this->decision($request, 1)]);
+
+        PermissionScenario::assertRedirect($result, 'sprava-cc/schvalovanicc');
+        Assert::same([], $this->container->getByType(RecordingMailer::class)->messages);
+        Assert::count(1, $result->flashes);
+        Assert::contains("Navrhovatel Jana Navrhovatelka [$proposer->id]", $result->flashes[0]);
+    }
+
+    public function testMemberWhoProposedOwnMembershipReceivesOneNotification(): void {
+        $member = $this->person('Čestný', true);
+        $request = $this->request($member, $member);
 
         $result = $this->submit([$this->decision($request, 1)]);
 
         PermissionScenario::assertRedirect($result, 'sprava-cc/schvalovanicc');
         $messages = $this->container->getByType(RecordingMailer::class)->messages;
         Assert::count(1, $messages);
-        Assert::same([$proposer->email => null], $messages[0]->getHeader('To'));
-        Assert::count(1, $result->flashes);
-        Assert::contains('nedostal sám člen:', $result->flashes[0]);
+        Assert::same([$member->email => null], $messages[0]->getHeader('To'));
+        Assert::same([], $result->flashes);
     }
 
-    /** A member who proposed their own membership is named once. */
-    public function testProposerWhoIsTheMemberIsReportedOnce(): void {
+    public function testMemberWithoutAddressIsReportedOnlyAsProposerOfOwnRequest(): void {
         $member = $this->person('Čestný', false);
         $request = $this->request($member, $member);
 
@@ -104,7 +152,7 @@ final class SpravaCcNotificationPresenterTest extends DatabaseTestCase
         PermissionScenario::assertRedirect($result, 'sprava-cc/schvalovanicc');
         Assert::same([], $this->container->getByType(RecordingMailer::class)->messages);
         Assert::same([sprintf(
-            'Žádost o čestné členství pro člena Jana Čestný [%d] je schválena. Oznámení e-mailem nedostal sám člen: v UserDB nemá platnou e-mailovou adresu. Výsledek je potřeba sdělit jinak.',
+            'Žádost o čestné členství pro člena Jana Čestný [%1$d] je schválena. Navrhovatel Jana Čestný [%1$d] nemá v UserDB platnou e-mailovou adresu. Výsledek mu sdělte jinak.',
             $member->id,
         )], $result->flashes);
     }
@@ -123,10 +171,11 @@ final class SpravaCcNotificationPresenterTest extends DatabaseTestCase
         Assert::same(2, $this->requireRow($this->database->table('CestneClenstviUzivatele')->get($reachable->id))->schvaleno);
         $messages = $this->container->getByType(RecordingMailer::class)->messages;
         Assert::count(1, $messages);
-        Assert::same([$proposer->email => null, $member->email => null], $messages[0]->getHeader('To'));
+        Assert::same([$proposer->email => null], $messages[0]->getHeader('To'));
         Assert::contains('byla zamítnuta žádost', $messages[0]->getBody());
         Assert::count(1, $result->flashes);
         Assert::contains('Jana Bezadresy', $result->flashes[0]);
+        Assert::contains('Navrhovatel Jana Takébez', $result->flashes[0]);
     }
 
     /**
@@ -134,8 +183,8 @@ final class SpravaCcNotificationPresenterTest extends DatabaseTestCase
      * which request was not announced, and the requests after it are processed and announced.
      */
     public function testSendFailureIsReportedAndLaterRequestsAreProcessed(): void {
-        $silentProposer = $this->person('Navrhovatelka', false);
-        $unannounced = $this->request($this->person('Neoznámený', true), $silentProposer);
+        $firstProposer = $this->person('První', true);
+        $unannounced = $this->request($this->person('Neoznámený', true), $firstProposer);
         $proposer = $this->person('Navrhovatelka', true);
         $member = $this->person('Čestný', true);
         $announced = $this->request($member, $proposer);
@@ -148,11 +197,10 @@ final class SpravaCcNotificationPresenterTest extends DatabaseTestCase
         Assert::same(1, $this->requireRow($this->database->table('CestneClenstviUzivatele')->get($unannounced->id))->schvaleno);
         Assert::same(2, $this->requireRow($this->database->table('CestneClenstviUzivatele')->get($announced->id))->schvaleno);
         Assert::count(1, $mailer->messages);
-        Assert::same([$proposer->email => null, $member->email => null], $mailer->messages[0]->getHeader('To'));
+        Assert::same([$proposer->email => null], $mailer->messages[0]->getHeader('To'));
         $request = sprintf('Žádost o čestné členství pro člena Jana Neoznámený [%d] je schválena.', $unannounced->Uzivatel_id);
         Assert::same([
-            $request . ' Oznámení e-mailem se nepodařilo odeslat, výsledek je potřeba sdělit jinak. Chyba: Poštovní server neodpovídá.',
-            $request . sprintf(' Oznámení e-mailem nedostal navrhovatel Jana Navrhovatelka [%d]: v UserDB nemá platnou e-mailovou adresu. Výsledek je potřeba sdělit jinak.', $silentProposer->id),
+            $request . " Navrhovatel Jana První [$firstProposer->id] nedostal oznámení e-mailem. Výsledek mu sdělte jinak. Chyba: Poštovní server neodpovídá.",
         ], $result->flashes);
     }
 

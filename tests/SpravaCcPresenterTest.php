@@ -57,9 +57,9 @@ class SpravaCcPresenterTest extends Tester\TestCase
             id INTEGER PRIMARY KEY, Uzivatel_id INTEGER, zadost_podal INTEGER,
             zadost_podana TEXT, plati_od DATE, plati_do DATE, schvaleno INTEGER, poznamka TEXT
         )');
-        $database->query('CREATE TABLE Uzivatel (id INTEGER PRIMARY KEY, email TEXT)');
+        $database->query('CREATE TABLE Uzivatel (id INTEGER PRIMARY KEY, email TEXT, jmeno TEXT, prijmeni TEXT)');
         $database->table('Uzivatel')->insert(['id' => 10, 'email' => 'navrhovatel@example.test']);
-        $database->table('Uzivatel')->insert(['id' => 20, 'email' => 'clen@example.test']);
+        $database->table('Uzivatel')->insert(['id' => 20, 'email' => 'clen@example.test', 'jmeno' => 'Jiří', 'prijmeni' => 'Čestný']);
         $database->table('CestneClenstviUzivatele')->insert([
             'id' => 1,
             'Uzivatel_id' => 20,
@@ -135,12 +135,15 @@ class SpravaCcPresenterTest extends Tester\TestCase
             $mail = $mailer->messages[0];
             $end = in_array($endDate, [null, '', '0'], true) === false ? '31.12.2027' : 'neomezeně';
             Assert::same(
-                "Dobrý den,\nbyla $decision žádost o čestné členství na dobu 01.12.2026 - $end.\nID:20\nPoznámka: Za pomoc spolku.\n\n",
+                "Dobrý den,\n\nbyla $decision žádost o čestné členství na dobu 01.12.2026 - $end.\n"
+                . "Člen: Jiří Čestný (ID 20)\nPoznámka: Za pomoc spolku.\n\nS pozdravem\nHKFree.org\n",
                 $mail->getBody(),
             );
             Assert::same('Žádost o čestné členství', $mail->getSubject());
             Assert::same(['userdb@hkfree.org' => 'UserDB'], $mail->getFrom());
-            Assert::same(['navrhovatel@example.test' => null, 'clen@example.test' => null], $mail->getHeader('To'));
+            Assert::same(['navrhovatel@example.test' => null], $mail->getHeader('To'));
+            Assert::null($mail->getHeader('Cc'));
+            Assert::null($mail->getHeader('Bcc'));
         }
     }
     /**
