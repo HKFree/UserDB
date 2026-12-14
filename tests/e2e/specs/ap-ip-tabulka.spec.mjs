@@ -10,6 +10,7 @@ const password = 'demo-43-znaku!Aa1#Bb2$Cc3%Dd4&Ee5<Ff6>Gg7=H';
 
 const panel = page => page.locator('section').filter({ has: page.getByRole('heading', { name: 'IP Adresy na AP' }) });
 const deviceRow = page => panel(page).locator(`tr[id="highlightable-ip${ip}"]`);
+const copyIp = row => row.getByRole('button', { name: 'Zkopírovat IP adresu', exact: true });
 const action = (row, title) => row.locator(`a[title="${title}"], a[data-original-title="${title}"]`);
 
 async function delayPing(page) {
@@ -61,6 +62,9 @@ async function checkWidths(page, widths, mobile, withPing) {
 
         const ipCell = row.getByRole('cell').first();
         const address = await ipCell.getByRole('link', { name: ip, exact: true }).boundingBox();
+        const copy = await copyIp(ipCell).boundingBox();
+        expect(copy.x >= address.x + address.width - 1 && copy.y < address.y + address.height && copy.y + copy.height > address.y,
+            `kopírování vedle IP adresy při ${label}`).toBe(true);
         const editLink = action(ipCell, 'Editovat');
         await expect(editLink).toBeVisible();
         const edit = await editLink.boundingBox();
@@ -93,6 +97,27 @@ test('v rozbaleném rozvržení se všechny sloupce IP adres vejdou do panelu AP
     await checkTable(page, [1600, 1280, 990]);
 });
 
+test('tlačítko kopíruje jen adresu svého řádku i po pingu, odkaz dál otevírá subnet', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const releasePing = await delayPing(page);
+    releasePing();
+    await page.goto(detail);
+    await expect(deviceRow(page).locator('.pinger')).toContainText('123.4 ms, 19%');
+
+    for (const address of ['198.51.100.1', ip]) {
+        const row = panel(page).locator(`tr[id="highlightable-ip${address}"]`);
+        const button = copyIp(row);
+        await button.click();
+        await expect(button.locator('.fa-check')).toBeVisible();
+        await expect(page.locator('#copy-value-status')).toHaveText('Zkopírováno');
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
+    }
+
+    const popup = page.waitForEvent('popup');
+    await deviceRow(page).getByRole('link', { name: ip, exact: true }).click();
+    await expect(await popup).toHaveURL(`/subnet/detail/198.51.100.#ip${ip}`);
+});
+
 test.describe('IP adresy AP na telefonu', () => {
     test.use({
         viewport: { width: 375, height: 812 },
@@ -119,6 +144,20 @@ test('AP bez IP adres zobrazí prázdnou tabulku', async ({ page }) => {
 
 test.describe('IP adresy AP pro družstevníka', () => {
     test.use({ persona: personas.druzstevnik });
+
+    test('při nedostupné schránce oznámí chybu i bez sloupců Login a Heslo', async ({ page }) => {
+        await page.goto(detail);
+        await page.evaluate(() => {
+            Object.defineProperty(navigator, 'clipboard', { value: undefined });
+            document.execCommand = () => false;
+        });
+        const button = copyIp(deviceRow(page));
+        await button.press('Enter');
+        await expect(button.locator('.fa-exclamation-triangle')).toBeVisible();
+        await expect(page.locator('.tooltip.in .tooltip-inner')).toContainText('Kopírování se nezdařilo');
+        await expect(page.locator('#copy-value-status')).toContainText('Kopírování se nezdařilo');
+        await expect(button).toBeFocused();
+    });
 
     test('zůstávají dostupné veřejné akce, přihlašovací údaje a editace se nezobrazí', async ({ page }) => {
         await page.goto(detail);

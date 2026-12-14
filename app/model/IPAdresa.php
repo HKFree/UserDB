@@ -127,7 +127,7 @@ class IPAdresa extends Table
      * @param bool|int|string|null $igwCheck
      * @param (callable(string, array<string, mixed>): string)|null $linker
      */
-    public function getIPTable($ips, $canViewCredentialsOrEdit, $subnetLinks, $wewimoLinks, $editLink = null, $igwCheck = false, $linker = null, bool $combineIpActions = false): Html {
+    public function getIPTable($ips, $canViewCredentialsOrEdit, $subnetLinks, $wewimoLinks, $editLink = null, $igwCheck = false, $linker = null, bool $combineIpActions = false, bool $copyIp = false): Html {
         $adresyTab = Html::el('table')->setClass('table table-striped');
 
         $this->addIPTableHeader($adresyTab, $canViewCredentialsOrEdit, false, $igwCheck, $combineIpActions);
@@ -135,7 +135,7 @@ class IPAdresa extends Table
         foreach ($ips as $ip) {
             $subnetLink = $subnetLinks[$ip->ip_adresa];
             $wewimoLink = $wewimoLinks[$ip->ip_adresa];
-            $this->addIPTableRow($ip, $canViewCredentialsOrEdit, $adresyTab, null, $subnetLink, $wewimoLink, $editLink, $igwCheck, $linker, $combineIpActions);
+            $this->addIPTableRow($ip, $canViewCredentialsOrEdit, $adresyTab, null, $subnetLink, $wewimoLink, $editLink, $igwCheck, $linker, $combineIpActions, $copyIp);
         }
 
         return $adresyTab;
@@ -190,7 +190,11 @@ class IPAdresa extends Table
         }
         $td->setClass('copy-value-cell');
         $td->create('span')->setClass('copy-value')->setText($value);
-        $td->create('button')
+        $this->addCopyButton($td, $buttonTitle);
+    }
+
+    private function addCopyButton(Html $container, string $buttonTitle): Html {
+        return $container->create('button')
             ->setAttribute('type', 'button')
             ->setClass('btn btn-default btn-xs btn-in-table copy-value-button')
             ->setTitle($buttonTitle)
@@ -266,7 +270,7 @@ class IPAdresa extends Table
      * @param bool|int|string|null $igwCheck
      * @param (callable(string, array<string, mixed>): string)|null $linker
      */
-    public function addIPTableRow(?Nette\Database\Table\ActiveRow $ip, bool $canViewCredentialsOrEdit, Html $adresyTab, ?array $subnetModeInfo = null, ?string $subnetLink = null, ?string $wewimoLink = null, ?string $editLink = null, $igwCheck = false, $linker = null, bool $combineIpActions = false): Html {
+    public function addIPTableRow(?Nette\Database\Table\ActiveRow $ip, bool $canViewCredentialsOrEdit, Html $adresyTab, ?array $subnetModeInfo = null, ?string $subnetLink = null, ?string $wewimoLink = null, ?string $editLink = null, $igwCheck = false, $linker = null, bool $combineIpActions = false, bool $copyIp = false): Html {
         $tooltips = array('data-toggle' => 'tooltip', 'data-placement' => 'top');
 
         $isSubnetMode = $subnetModeInfo !== null && $subnetModeInfo !== [];
@@ -281,12 +285,19 @@ class IPAdresa extends Table
 
         $ipCell = $tr->create('td');
         $address = $combineIpActions ? $ipCell->create('span')->setClass('ip-address') : $ipCell;
+        if ($copyIp) {
+            // pinger.js přidá výsledek pingu až za dvojici adresy a tlačítka.
+            $address = $address->create('span')->setClass('ip-copy');
+        }
         if (in_array($subnetLink, [null, '', '0'], true) === false) {
             // IP jako link do subnets z beznych agend (uzivatel, AP)
             $address->create('a')->setHref($subnetLink)->setTarget('_blank')->setText($ipTitle);
         } else {
             // zobrazit IP jen jako text
             $address->setText($ipTitle);
+        }
+        if ($copyIp) {
+            $this->addCopyButton($address, 'Zkopírovat IP adresu')->setAttribute('data-copy-value', trim($ipAddress));
         }
 
         if (in_array($igwCheck, [null, false, 0, '', '0'], true) === false && $ip !== null) {

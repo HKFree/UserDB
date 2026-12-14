@@ -59,8 +59,8 @@ function pingIPListCallback(resp) {
 }
 
 function setIPPingerResult(element, glyphicon, label, text) {
-  // Na detailu člena drží adresa s tlačítkem pro zkopírování pohromadě (.ip-copy), štítek stojí až za nimi
-  // a odsazení mu dává screen.css, aby se mohl zalomit pod adresu.
+  // Na detailu člena i AP patří štítek až za adresu s tlačítkem (.ip-copy),
+  // aby se mohl zalomit pod adresu.
   var address = element.closest(".ip-copy");
   if(address.length === 0) {
     address = element;

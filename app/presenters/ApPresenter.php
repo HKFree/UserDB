@@ -124,6 +124,7 @@ class ApPresenter extends BasePresenter
                 $apEditLink,
                 linker: [$this, 'linker'],
                 combineIpActions: true,
+                copyIp: true,
             );
             $this->template->subnety = $this->subnet->getSubnetTable($ap->related('Subnet.Ap_id'));
             $this->template->csubnety = $this->subnet->getAPCSubnets($ap->related('Subnet.Ap_id'));
