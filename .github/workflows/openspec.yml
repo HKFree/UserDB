@@ -1,0 +1,25 @@
+name: OpenSpec
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  openspec:
+    name: OpenSpec
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: flox/install-flox-action@5bb9eaaffbeaa699a8251a1ae21ecf4c8e0e37d4 # v2.7.0
+        with:
+          disable-metrics: true
+      - name: Install Composer dependencies
+        run: flox activate -- composer install --no-interaction --prefer-dist --no-progress
+      - name: Check specifications, archived tasks and proposal rules
+        run: flox activate -- vendor/bin/tester -C -o tap tests/OpenSpecTest.php

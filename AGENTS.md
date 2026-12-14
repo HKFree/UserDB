@@ -41,6 +41,9 @@ výsledkem. Skill nebo plugin je jen pomůcka: když ho nemáš, splň pravidlo 
 1. **Zadání.** Přečti paměť projektu. Když ze zadání neplyne, co má být
    výsledkem, zeptej se dřív, než začneš psát kód. Pracuj ve vlastní větvi,
    ne v `master`; jak ji pojmenovat, říká oddíl Název větve a worktree.
+   Když změna zasahuje do existující specifikace nebo je potřeba ujasnit
+   chování pro více rolí či stavů, popiš scénáře před implementací podle
+   [postupu pro OpenSpec](docs/userdb_openspec.md).
 2. **Test napřed.** U chyby napiš nejdřív test, který ji předvede, a ověř, že
    padá. Nové nebo změněné chování dostane test ve stejné změně; i ten musí
    bez změny padat. Bez testu smí zůstat jen změna, která chování nemění:
@@ -145,7 +148,7 @@ Review proběhne před odevzdáním zadavateli, i u malé změny a u dokumentace
 ## Příkazy
 
 Vývoj i testy běží v projektovém Flox prostředí (PHP 8.2, Composer, MariaDB,
-InfluxDB, LibreOffice, Node pro nástroje v `tests/e2e` a `tests/screenshots`). Co vývoj
+InfluxDB, LibreOffice, OpenSpec, Node pro nástroje v `tests/e2e` a `tests/screenshots`). Co vývoj
 nebo testy potřebují spustit, přidej do Floxu, ne do návodu k ruční instalaci; Chromium si
 stahuje Playwright sám. Před testováním ověř dostupnost Floxu pomocí `flox --version`.
 Pokud není dostupný, nabídni uživateli návod k instalaci a tutoriál použití z
@@ -272,12 +275,13 @@ npx skills add stablyai/orca
 | `scripts/` | lokální vývoj ve Floxu (MariaDB, příprava databáze, výběr vývojové nebo E2E instance v `UserdbLocalInstance.php`, objemová demo data v `UserdbDemoVolume.php`, demo osoby v `UserdbDemoPersonas.php`, jejich stránka v `UserdbDemoPersonaPage.php` a Tracy panel v `UserdbDemoPersonaPanel.php`, router PHP serveru, nastavení PHP v `userdb_php/php.ini`, příprava worktree), měření pokrytí testy, spuštění testů v prohlížeči (`userdb_e2e.sh`), start webu a úklid procesů společný pro testy v prohlížeči a focení stránek (`userdb_web_lib.sh`), běh náhledu PR v kontejneru (`userdb_preview.sh`, `userdb_preview_router.php`) a jeho přihlašovací formulář (`UserdbTestingLogin.php`) |
 | `orca.yaml` | co Orca spustí v každém novém worktree; jen věci platné pro každého, kdo má Orcu a Flox |
 | `Dockerfile.preview` | image náhledu PR na Coolify: prostředí Flox, závislosti a kód commitu; produkční image je `Dockerfile` |
-| `.github/workflows/` | CI: testy a PHPStan, PHP CS Fixer, latte-lint, Gitleaks, sestavení Docker image, testy v prohlížeči (`e2e.yml`), náhledy stránek v PR (`pr-screenshots.yml`) |
+| `.github/workflows/` | CI: testy a PHPStan, OpenSpec (`openspec.yml`), PHP CS Fixer, latte-lint, Gitleaks, sestavení Docker image, testy v prohlížeči (`e2e.yml`), náhledy stránek v PR (`pr-screenshots.yml`) |
 | `.github/pull_request_template.md` | šablona popisu PR: co a proč, ověření, review druhým modelem, neověřeno |
 | `www/` | kořen webu; `www/digisign-webhook/` je samostatný skript mimo Nette |
 | `fio2userdb/`, `stvConnector/`, `ucetniReporty/`, `pdfGenerator/` | samostatné služby (Perl, Python, PHP) s vlastním Dockerfile |
 | `lib/phpqrcode/` | cizí knihovna, neupravuj ji |
 | `phpstan/` | stuby knihoven pro PHPStan a vlastní pravidla v `phpstan/Rules/` |
+| `openspec/` | [OpenSpec](docs/userdb_openspec.md) pro návrhy změn v `changes/`, archiv v `changes/archive/` a platné specifikace v `specs/` |
 | `specs/` | seznam bezpečnostních nálezů |
 
 ## Kód
