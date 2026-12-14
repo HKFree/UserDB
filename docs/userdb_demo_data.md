@@ -78,6 +78,17 @@ Hledání podle smlouvy: jako Tester Testovací (1) zadej do horního pole Hleda
 a stiskni Enter. Výsledky nabídnou člena Demo Smlouvaplatná (20067) s odkazem
 `/uzivatel/show/20067`. Jako Demo Malosprávce (20002) stejným dotazem nikoho nenajdeš.
 
+### Komunikace na detailu účastníka
+
+Jako 1 Tester otevřete `/uzivatel/show/20021#komunikace`. Účastník 20021 má 39 záznamů
+na čtyřech stránkách. První e-mail má dvě adresy. V historii je také hovor,
+chat bez názvu a osobní domluva zapsaná následující den. Příchozí SMS a e-mail
+jsou vložené přímo do demo dat. Potvrzovací odkaz v e-mailu je skrytý.
+Účastník 20017 má jednu zprávu s dlouhým textem bez mezer, 20028 začíná
+s prázdnou historií. U 20021 lze přes Zapsat kontakt vyzkoušet zápis
+z minulosti nebo chybu při zadání budoucího času. Správce 20002 nemá k jeho
+komunikaci přístup.
+
 ## Čestné členství, televize a smlouvy
 
 ČČ: `/uzivatel-rights-cc/editcc/ID`, televize: `/uzivatel-televize/show/ID`,

@@ -55,6 +55,7 @@ final class SpravaCcNotificationPresenterTest extends DatabaseTestCase
         Assert::same($state, $this->requireRow($this->database->table('CestneClenstviUzivatele')->get($request->id))->schvaleno);
 
         $messages = $this->container->getByType(RecordingMailer::class)->messages;
+        Assert::same(0, $this->database->table('Komunikace')->count('*'));
         if ($proposerValid) {
             Assert::count(1, $messages);
             Assert::same([$proposer->email => null], $messages[0]->getHeader('To'));
@@ -140,6 +141,9 @@ final class SpravaCcNotificationPresenterTest extends DatabaseTestCase
         $messages = $this->container->getByType(RecordingMailer::class)->messages;
         Assert::count(1, $messages);
         Assert::same([$member->email => null], $messages[0]->getHeader('To'));
+        $history = $this->database->table('Komunikace');
+        Assert::same(1, $history->count('*'));
+        Assert::same([$member->id => $member->email], $history->fetchPairs('Uzivatel_id', 'prijemce'));
         Assert::same([], $result->flashes);
     }
 

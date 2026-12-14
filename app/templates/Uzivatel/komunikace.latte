@@ -1,0 +1,59 @@
+{var $kanaly = \App\Model\HistorieKomunikace::KANALY}
+{var $ikony = ['telefon' => 'phone', 'email' => 'envelope-o', 'sms' => 'comment-o', 'chat' => 'comments-o', 'osobne' => 'users', 'jine' => 'pencil']}
+{var $pocet = $strankyKomunikace->getItemCount()}
+<section class="panel panel-default detail-panel" id="komunikace">
+    <div class="panel-heading kn-hlavicka">
+        <h4>Komunikace <small n:if="$pocet">{$pocet} {if $pocet === 1}záznam{elseif $pocet < 5}záznamy{else}záznamů{/if}</small></h4>
+        <button id="zapsat-kontakt" type="button" class="btn btn-primary btn-sm" aria-haspopup="dialog" aria-controls="kontakt-okno">
+            <i class="fa fa-plus" aria-hidden="true"></i> Zapsat kontakt
+        </button>
+    </div>
+    {include 'kontaktForm.latte', kanaly => $kanaly, ikony => $ikony}
+    <div n:if="!$zpravy" class="panel-body"><p class="section-empty">Zatím žádná komunikace.</p></div>
+    {foreach $zpravy as $zprava}
+        {var $rucne = $zprava->zapsano !== null}
+        {var $bezNazvu = $zprava->predmet === null || $zprava->predmet === ''}
+        {var $prichozi = $zprava->smer === 'prichozi'}
+        <details id="kontakt-{$zprava->id}" class="kn-zprava" n:attr="open => $iterator->first">
+            <summary>
+                <time datetime="{$zprava->cas|date:'c'}">{$zprava->cas|date:'d. m. Y'} <b>{$zprava->cas|date:'H:i'}</b></time>
+                <span class="kn-kanal">
+                    <i class="fa fa-fw fa-{$ikony[$zprava->kanal]}" aria-hidden="true"></i> {$kanaly[$zprava->kanal]}
+                </span>
+                {if $rucne}
+                    <span class="kn-smer kn-rucne"><i class="fa fa-fw fa-pencil" aria-hidden="true"></i> Ručně</span>
+                {else}
+                    <span class="kn-smer {$prichozi ? 'kn-dovnitr' : 'kn-ven'}">
+                        <i class="fa fa-fw fa-arrow-{$prichozi ? 'left' : 'right'}" aria-hidden="true"></i> {$prichozi ? 'Příchozí' : 'Odchozí'}
+                    </span>
+                {/if}
+                <span n:class="kn-predmet, $bezNazvu ? kn-ukazka">{$bezNazvu ? $zprava->text : $zprava->predmet}</span>
+                <i class="fa fa-chevron-right" aria-hidden="true"></i>
+            </summary>
+            <div class="kn-detail">
+                <div class="kn-adresy">
+                    {if $rucne}
+                        {var $autor = $zprava->ref('Uzivatel', 'zapsal_id')}
+                        <div><strong>Zapsal</strong> <span>{if $autor}{$autor->nick} ({$autor->id}){else}Smazaný uživatel{/if}</span></div>
+                        <div><strong>Zapsáno</strong> <span>{$zprava->zapsano|date:'d. m. Y H:i'}</span></div>
+                    {else}
+                        <div><strong>Od</strong> <span>{$zprava->odesilatel}</span></div>
+                        <div><strong>Komu</strong> <span>{$zprava->prijemce}</span></div>
+                    {/if}
+                </div>
+                <div class="kn-obsah">{$zprava->text}</div>
+            </div>
+        </details>
+    {/foreach}
+    <nav n:if="$strankyKomunikace->getPageCount() > 1" class="kn-stranky" aria-label="Stránky komunikace">
+        <a n:if="!$strankyKomunikace->isFirst()" class="btn btn-default btn-sm" rel="prev"
+           n:href="Uzivatel:show#komunikace, id => $u->id, stranaKomunikace => $strankyKomunikace->getPage() - 1">
+            <i class="fa fa-chevron-left" aria-hidden="true"></i> Novější
+        </a>
+        <span>Strana {$strankyKomunikace->getPage()} z {$strankyKomunikace->getPageCount()}</span>
+        <a n:if="!$strankyKomunikace->isLast()" class="btn btn-default btn-sm" rel="next"
+           n:href="Uzivatel:show#komunikace, id => $u->id, stranaKomunikace => $strankyKomunikace->getPage() + 1">
+            Starší <i class="fa fa-chevron-right" aria-hidden="true"></i>
+        </a>
+    </nav>
+</section>

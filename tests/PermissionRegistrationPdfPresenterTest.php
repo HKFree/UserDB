@@ -103,7 +103,15 @@ final class PermissionRegistrationPdfPresenterTest extends DatabaseTestCase
             Assert::same('%PDF-', substr($pdf, 0, 5));
             Assert::same('%%EOF', substr(trim($pdf), -5));
             $after = $this->scenario->snapshot();
-            unset($before[RecordingMailer::class], $after[RecordingMailer::class]);
+            $history = $this->database->table('Komunikace')->order('id');
+            Assert::same($messageIndex + 1, $history->count('*'));
+            foreach ($history as $row) {
+                Assert::same($member->id, $row->Uzivatel_id);
+                Assert::same($member->email, $row->prijemce);
+                Assert::same($message->getSubject(), $row->predmet);
+                Assert::same($message->getBody(), $row->text);
+            }
+            unset($before[RecordingMailer::class], $after[RecordingMailer::class], $before['Komunikace'], $after['Komunikace']);
             Assert::same($before, $after);
         }
     }

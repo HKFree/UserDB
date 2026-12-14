@@ -14,6 +14,8 @@ use Nette\Caching\Cache;
  */
 class MexSmsSender
 {
+    public const ODESILATEL = 'hkfree.org';
+
     /** @var string */
     private $mexUrl;
 
@@ -130,7 +132,7 @@ class MexSmsSender
         $data = array();
         foreach ($bnumbers as $bnumber) {
             $data[] = [
-                "textId" => 'hkfree.org',
+                "textId" => self::ODESILATEL,
                 "bNumber" => $this->formatCzechNumber($bnumber),
                 "messageType" => "SMS",
                 "text" => $text,

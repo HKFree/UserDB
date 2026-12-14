@@ -15,30 +15,30 @@ class Komunikace
     public MexSmsSender $smsSender;
     public Uzivatel $uzivatel;
 
-    public function __construct(MexSmsSender $m, Uzivatel $u) {
+    public function __construct(MexSmsSender $m, Uzivatel $u, private readonly HistorieKomunikace $historie) {
         $this->smsSender = $m;
         $this->uzivatel = $u;
     }
 
     /** @param array<array-key, int|string> $uzivateleID */
-    public function posliSMS(array $uzivateleID, string $zprava): int {
+    public function posliSMS(array $uzivateleID, string $zprava, bool $interni = false): int {
         $cisla = [];
         foreach ($uzivateleID as $uid) {
             $u = $this->uzivatel->getUzivatel($uid);
             if ($u === null) {
                 throw new SmsSenderException('Účastník pro odeslání SMS nebyl nalezen.');
             }
-            $cisla[] = $u->telefon;
+            $cisla[(int) $u->id] = $u->telefon ?? '';
         }
-        return $this->posliSmsNaCisla($cisla, $zprava);
+        return $this->posliSmsNaCislaPodleUid($cisla, $zprava, $interni);
     }
 
-    /** @param list<string> $telefony */
-    public function posliSmsNaCisla(array $telefony, string $zprava): int {
+    /** @param array<int, string> $telefony Čísla podle ID účastníka. */
+    public function posliSmsNaCislaPodleUid(array $telefony, string $zprava, bool $interni = false): int {
         $cisla = [];
-        foreach ($telefony as $telefon) {
+        foreach ($telefony as $uid => $telefon) {
             if ($this->jePlatneCisloProSms($telefon)) {
-                $cisla[] = $telefon;
+                $cisla[$uid] = $telefon;
             }
         }
 
@@ -46,7 +46,10 @@ class Komunikace
             throw new SmsSenderException('Žádný z vybraných účastníků nemá platné české telefonní číslo.');
         }
 
-        $this->smsSender->sendSMS($cisla, $zprava);
+        $this->smsSender->sendSMS(array_values($cisla), $zprava);
+        if ($interni === false) {
+            $this->historie->zapisSms($cisla, $zprava);
+        }
         return count($cisla);
     }
 

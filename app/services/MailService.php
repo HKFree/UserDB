@@ -23,7 +23,8 @@ class MailService
     public function __construct(
         Nette\Mail\Mailer $mailer,
         Model\Uzivatel $uzivatel,
-        Nette\Application\LinkGenerator $linkGenerator
+        Nette\Application\LinkGenerator $linkGenerator,
+        private readonly Model\HistorieKomunikace $historie,
     ) {
         $this->uzivatel = $uzivatel;
         $this->mailer = $mailer;
@@ -43,7 +44,7 @@ class MailService
                 'Veškeré dokumenty naleznete na stránkách <a href="http://www.hkfree.org">www.hkfree.org</a> v sekci Základní dokumenty.<br><br>' .
                 'S pozdravem hkfree.org z.s.');
         $preskoceni = $this->pridejObeAdresy($mail, $uzivatel);
-        return $this->odesli($mail, $preskoceni);
+        return $this->odesli($mail, $preskoceni, $uzivatel->id, $link);
     }
 
     public function sendSpolekConfirmationRequestCopy(ActiveRow $uzivatel, ActiveRow $so): VysledekOdeslaniEmailu {
@@ -73,7 +74,7 @@ class MailService
                 'Veškeré relevantní dokumenty naleznete na stránkách <a href="https://www.hkfree.org">www.hkfree.org</a> v sekci Základní dokumenty.<br><br>' .
                 'S pozdravem hkfree.org internetové družstvo');
         $preskoceni = $this->pridejObeAdresy($mail, $uzivatel);
-        return $this->odesli($mail, $preskoceni);
+        return $this->odesli($mail, $preskoceni, $uzivatel->id, $link);
     }
 
     public function sendDruzstvoConfirmationRequestCopy(ActiveRow $uzivatel, ActiveRow $so): VysledekOdeslaniEmailu {
@@ -104,7 +105,7 @@ class MailService
             ->addReplyTo('podpora@hkfree.org')
             ->setSubject($subject)
             ->setHtmlBody($htmlContent);
-        return $this->odesli($mail, $preskoceni);
+        return $this->odesli($mail, $preskoceni, $uzivatel->id);
     }
 
     public function mailPdf(PdfResponse $pdf, ActiveRow $uzivatel, Nette\Http\IRequest $request, Nette\Http\IResponse $response, int|string $userid): VysledekOdeslaniEmailu {
@@ -122,7 +123,6 @@ class MailService
         if ($mail->getHeader('To') === null) {
             return new VysledekOdeslaniEmailu([], array_values($preskoceni));
         }
-        $this->pridejAdresu($mail, $so, false, $preskoceni);
         $mail->setFrom($fromAddress)
             ->setSubject('Registrační formulář člena hkfree.org z.s.')
             ->setBody('Dobrý den, zasíláme Vám registrační formulář. S pozdravem hkfree.org z.s.');
@@ -136,7 +136,7 @@ class MailService
         $pdf->send($request, $response);
         $mail->addAttachment('hkfree-registrace-' . $uzivatel->id . '.pdf', Nette\Utils\FileSystem::read($temp_file));
 
-        return $this->odesli($mail, $preskoceni);
+        return $this->odesli($mail, $preskoceni, $uzivatel->id, kopie: $so);
     }
 
     public function sendPlannedUserNotificationEmail(int|string $idUzivatele, int|string $actuser): VysledekOdeslaniEmailu {
@@ -212,12 +212,36 @@ class MailService
     }
 
     /** @param array<string, PreskocenyPrijemce> $preskoceni */
-    private function odesli(Message $mail, array $preskoceni): VysledekOdeslaniEmailu {
+    private function odesli(
+        Message $mail,
+        array $preskoceni,
+        ?int $uid = null,
+        ?string $potvrzovaciOdkaz = null,
+        ?ActiveRow $kopie = null,
+    ): VysledekOdeslaniEmailu {
         $adresy = $this->adresyPrijemcu($mail);
-        if ($adresy !== []) {
-            $this->mailer->send($mail);
+        if ($adresy === []) {
+            return new VysledekOdeslaniEmailu([], array_values($preskoceni));
         }
-        return new VysledekOdeslaniEmailu($adresy, array_values($preskoceni));
+        if ($uid === null) {
+            // Interní oznámení a kopie správcům do historie účastníka nepatří.
+            $this->mailer->send($mail);
+        } else {
+            if ($kopie !== null) {
+                $this->pridejAdresu($mail, $kopie, false, $preskoceni);
+            }
+            $this->odesliUcastnikum($mail, [$uid => implode(', ', $adresy)], $potvrzovaciOdkaz);
+        }
+        return new VysledekOdeslaniEmailu($this->adresyPrijemcu($mail), array_values($preskoceni));
+    }
+
+    /** @param array<int, string> $prijemci Adresy podle UID, bez interních kopií. */
+    public function odesliUcastnikum(Message $mail, array $prijemci, ?string $potvrzovaciOdkaz = null): void {
+        if ($prijemci === []) {
+            throw new \InvalidArgumentException('E-mail účastníkům musí mít alespoň jednoho příjemce.');
+        }
+        $this->mailer->send($mail);
+        $this->historie->zapisEmail($mail, $prijemci, $potvrzovaciOdkaz);
     }
 
     /**

@@ -14,7 +14,6 @@ class MailingPresenter extends UzivatelPresenter
 {
     private Model\Parameters $parameters;
     private Model\Uzivatel $uzivatel;
-    private Services\MailService $mailService;
     private Model\CestneClenstviUzivatele $cestneClenstviUzivatele;
 
     private Services\Stitkovac $stitkovac;
@@ -68,7 +67,6 @@ class MailingPresenter extends UzivatelPresenter
         );
         $this->parameters = $parameters;
         $this->uzivatel = $uzivatel;
-        $this->mailService = $mailsvc;
         $this->cryptosvc = $cryptosvc;
         $this->cestneClenstviUzivatele = $cestneClenstviUzivatele;
         $this->stitkovac = $stitkovac;

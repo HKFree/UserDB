@@ -57,6 +57,10 @@ final class ApRecipientsPresenterTest extends DatabaseTestCase
         PermissionScenario::assertRedirect($result, 'uzivatel-list/list/' . $this->scenario->ap->id);
         $messages = $this->container->getByType(RecordingMailer::class)->messages;
         $calls = $this->container->getByType(RecordingMexSmsSender::class)->calls;
+        $history = $this->database->table('Komunikace');
+        Assert::same(1, $history->count('*'));
+        $contact = $action === 'emailall' ? $member->email : $member->telefon;
+        Assert::same([$member->id => $contact], $history->fetchPairs('Uzivatel_id', 'prijemce'));
         if ($action === 'emailall') {
             Assert::count(1, $messages);
             Assert::null($messages[0]->getHeader('To'));
@@ -122,6 +126,7 @@ final class ApRecipientsPresenterTest extends DatabaseTestCase
     }
 
     private function assertNothingSent(): void {
+        Assert::same(0, $this->database->table('Komunikace')->count('*'));
         Assert::same([], $this->container->getByType(RecordingMailer::class)->messages);
         Assert::same([], $this->container->getByType(RecordingMexSmsSender::class)->calls);
     }

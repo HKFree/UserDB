@@ -61,6 +61,10 @@ final class PermissionMemberMessagesPresenterTest extends DatabaseTestCase
         } else {
             Assert::same([], $messages);
             Assert::same([[array_fill(0, $all ? 6 : 1, '777000000'), $post['message']]], $calls);
+            $recipients = $all
+                ? $this->database->table('Uzivatel')->where('Ap_id', $s->ap->id)->fetchPairs('id', 'telefon')
+                : [$s->member->id => $s->member->telefon];
+            Assert::equal($recipients, $this->database->table('Komunikace')->where('kanal', 'sms')->fetchPairs('Uzivatel_id', 'prijemce'));
         }
     }
 }

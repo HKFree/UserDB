@@ -42,3 +42,12 @@ metadata:
 
 **How to apply:** Adresy generovat routerem, obsluhy kliknutí delegovat a stav po AJAX
 obnově znovu aplikovat. Nové UI nesmí záviset na přesouvání vykreslených sekcí skriptem.
+
+## Povinná víceřádková poznámka
+
+Nette Forms ověřuje `setRequired()` před pravidly z `addFilter()`, i když se
+filtr přidá jako první. U `addTextArea()` proto může projít poznámka složená
+jen z mezer, tabulátorů a konců řádků. Po `addFilter(Strings::trim(...))`
+ověř délku oříznutého textu pravidlem `Form::MinLength` s minimem 1.
+Ověřeno 14. 12. 2026 v `Rules.php` a testem `KontaktPresenterTest`, který
+před doplněním pravidla zaznamenal přesměrování po uložení prázdné poznámky.

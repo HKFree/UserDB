@@ -4,6 +4,7 @@ namespace App\Presenters;
 
 use App\Components\AppGrid;
 use App\Model;
+use App\Services\MailService;
 use Nette\Application\UI\Form;
 use Nette\Database\Table\ActiveRow;
 use Nette\Forms\Container;
@@ -22,7 +23,13 @@ class SpravaCcPresenter extends SpravaPresenter
     private Model\cc $platneCC;
     private Model\AP $ap;
 
-    public function __construct(Model\CestneClenstviUzivatele $cc, Model\cc $actualCC, Model\Uzivatel $uzivatel, Model\AP $ap) {
+    public function __construct(
+        Model\CestneClenstviUzivatele $cc,
+        Model\cc $actualCC,
+        Model\Uzivatel $uzivatel,
+        Model\AP $ap,
+        private readonly MailService $posta,
+    ) {
         parent::__construct($uzivatel, $ap);
         $this->cestneClenstviUzivatele = $cc;
         $this->uzivatel = $uzivatel;
@@ -195,7 +202,12 @@ class SpravaCcPresenter extends SpravaPresenter
         try {
             $mail = $this->zpravaORozhodnuti($pravo, $stav, $schvaleny);
             $mail->addTo($navrhovatel->email);
-            $this->mailer->send($mail);
+            if ($navrhovatel->id === $schvaleny->id) {
+                $this->posta->odesliUcastnikum($mail, [$navrhovatel->id => $navrhovatel->email]);
+            } else {
+                // Oznámení o cizí žádosti nepatří do historie navrhovatele.
+                $this->mailer->send($mail);
+            }
         } catch (SendException $e) {
             $this->flashMessage(sprintf(
                 '%s Navrhovatel %s %s [%d] nedostal oznámení e-mailem. Výsledek mu sdělte jinak. Chyba: %s',

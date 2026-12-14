@@ -7,7 +7,6 @@ namespace Test;
 use App\Model\Uzivatel;
 use App\Services\MailService;
 use App\Services\VysledekOdeslaniEmailu;
-use Nette\Application\LinkGenerator;
 use Nette\Bridges\ApplicationLatte\Template;
 use Nette\Database\Row;
 use Nette\Database\Table\ActiveRow;
@@ -55,6 +54,9 @@ final class InvalidMailRecipientsDatabaseTest extends DatabaseTestCase
             $this->container->getByType(RecordingMailer::class)->messages = [];
             $result = $call();
             $this->assertResult($result, $addresses, array_map(fn (bool $second) => $this->skipped($member, $second), $skipped));
+            $history = $this->database->table('Komunikace')->where('Uzivatel_id', $member->id);
+            Assert::same($addresses === [] ? [] : [implode(', ', $addresses)], array_values($history->fetchPairs('id', 'prijemce')));
+            $history->delete();
         }
     }
 
@@ -140,6 +142,7 @@ final class InvalidMailRecipientsDatabaseTest extends DatabaseTestCase
         try {
             $result = $this->service($this->modelWithSender($sender))->mailPdf($pdf, $member, new Http\Request(new Http\UrlScript('http://localhost/')), new Http\Response(), $sender->id);
             $this->assertResult($result, $addresses, $skipMember ? [$this->skipped($member)] : ($skipSender ? [$this->skipped($sender)] : []));
+            Assert::same($skipMember ? [] : [$member->id => $email], $this->database->table('Komunikace')->fetchPairs('Uzivatel_id', 'prijemce'));
             Assert::same($skipMember === false, $pdf->written);
             if ($skipMember) {
                 Assert::same($originalName, $pdf->outputName);
@@ -196,7 +199,7 @@ final class InvalidMailRecipientsDatabaseTest extends DatabaseTestCase
     }
 
     private function service(Uzivatel $model): MailService {
-        return new MailService($this->container->getByType(RecordingMailer::class), $model, $this->container->getByType(LinkGenerator::class));
+        return $this->container->createInstance(MailService::class, ['uzivatel' => $model]);
     }
 }
 

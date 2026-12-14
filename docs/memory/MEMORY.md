@@ -9,17 +9,19 @@
 - [Testy](userdb_tests.md) - nástrahy testovacího kontejneru, testovací DB z migrací, presenterů, DomQuery a měření pokrytí.
 - [Testy v prohlížeči](userdb_e2e.md) - nástrahy Playwright testů hlavních postupů, předčasně ukončená aktivace Floxu a stránky závislé na odpojené službě.
 - [Regresní testy SMS](userdb_sms_tests.md) - bezpečné testování bez externí brány a nástrahy starého SMS senderu.
+- [Zprávy účastníkům a interní zprávy](userdb_historie_komunikace.md) - proč role adresáta při odeslání rozhoduje o zápisu do historie.
+- [Textová verze e-mailů](userdb_email_text.md) - jak Nette Mail přenáší odkazy z HTML do textu zprávy.
 - [Testy InfluxDB](userdb_influx_tests.md) - lokální server, přidělený port a ověření v1 API.
 - [Přihlašovací formulář náhledů PR](userdb_testing_login.md) - nástrahy formuláře před náhledy PR a jeho lokální zkouška.
 - [Image náhledu PR](userdb_preview_image.md) - nástrahy Dockerfile.preview (Flox v Dockeru, emulace, velikost), rychlost náhledu (cache souborů, bez Tracy) a chování Coolify.
 - [Demo data](userdb_demo_data.md) - nástrahy při psaní scénářových migrací a objemového kroku pro testovací instance.
-- [UI člena a štítky](userdb_member_ui.md) - samostatné Latte v gridu, routované adresy, stav dropdownu a nástrahy formulářů.
+- [UI účastníka a štítky](userdb_member_ui.md) - samostatné Latte v gridu, routované adresy, stav dropdownu a validace oříznuté poznámky.
 - [Kostra aplikace a styly](userdb_ui_shell.md) - bod zlomu přibaleného Bootstrapu, řetězce hlídané testy, rozměry polí formulářů, skrývání posuvného ovladače a tmavý režim.
 - [Registrační PDF](userdb_registration_pdf.md) - rozhodnutí o dokumentu pro členy spolku a odmítnutí ostatních vztahů.
 - [Náhledy stránek v PR](userdb_screenshots.md) - nestabilní časy demo dat, mobilní rozměry PNG a prostředí pro focení.
 - [Ověřování UI](userdb_ui_overeni.md) - nástrahy tabulek Grido, odkazů v layoutu a prohlídky stránek na telefonu.
 - [Výběr textu a schránka](userdb_clipboard.md) - nástrahy označování a kopírování hodnot z tabulek a testování bez systémové schránky.
-- [Nette Database a Grido](userdb_nette_database.md) - limit u related() načte celou historii, průchod tabulkou v callbacku Grida, pořadí dotazu bez order() podle keše sloupců, řazení podle sloupce navázané tabulky, vyhodnocení argumentu `Selection` ve `where()` v MariaDB.
+- [Nette Database a Grido](userdb_nette_database.md) - limit u related() načte celou historii, průchod tabulkou v callbacku Grida, pořadí dotazu bez order() podle keše sloupců, řazení podle sloupce navázané tabulky, vyhodnocení argumentu `Selection` ve `where()`, CHECK s cizím klíčem v MariaDB.
 - [Formuláře s přidávanými řádky](userdb_form_replicator.md) - rozsah validace tlačítek Přidat a Odstranit, čtení hodnot v továrně řádku, nástrahy testů a prohlídky.
 - [Grafy a aktivace členů](userdb_grafy.md) - pasti Rickshaw a d3 2.5, dotyk v grafech, typy pohybů při počítání aktivních členů.
 - [Winbox](userdb_winbox.md) - handler odkazu winbox: je v HKFree/winbox-uri-handler, co umí Winbox 4 sám, jak tlačítko vyzkoušet.

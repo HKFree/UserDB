@@ -90,6 +90,7 @@ services:
 	aplikaceLog: App\Model\AplikaceLog
 	awegUser: App\Model\AwegUser
 	komunikace: App\Model\Komunikace
+	historieKomunikace: App\Model\HistorieKomunikace
 	smsSender: App\Services\SmsSender("%appDir%/../bin/smsbackend.py")
 	mexSmsSender: App\Services\MexSmsSender(%maternaMexUrl%, %maternaMexUser%, %maternaMexPass%, Nette\Caching\Cache(namespace: 'sms-sender'))
 	idsConnector: App\Model\IdsConnector("https://10.107.252.102", %env.USERDB_IDS_USERNAME%, %env.USERDB_IDS_PASSWORD%, %env.USERDB_IDS_IPS_WHITELIST%)

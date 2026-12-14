@@ -107,3 +107,10 @@ dotazy i vyhledávání, které údaje členů nepotřebuje.
 
 **How to apply:** Když se má poddotaz v MariaDB vyhodnotit v jediném SQL
 dotazu, zapiš jej do podmínky `where()` a hodnoty předej parametry.
+
+## CHECK a cizí klíč v MariaDB
+
+V lokální MariaDB skončila 14. 12. 2026 migrace ručního kontaktu chybou 1901,
+když podmínka `CHECK` používala `zapsal_id` s `ON UPDATE CASCADE ON DELETE SET NULL`.
+Po vynechání sloupce autora z podmínky stejná migrace ve Floxu prošla.
+Pro odlišení ručního zápisu použij `zapsano`. I po odstranění autora zůstane vyplněné.

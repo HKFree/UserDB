@@ -188,7 +188,7 @@ class UzivatelMailSmsPresenter extends UzivatelPresenter
             ->setSubject($values->subject)
             ->setBody($values->message);
 
-        $this->mailer->send($mail);
+        $this->mailService->odesliUcastnikum($mail, [$user->id => $user->email]);
 
         $this->flashMessage('E-mail byl odeslán.');
 
@@ -301,11 +301,12 @@ class UzivatelMailSmsPresenter extends UzivatelPresenter
         $mail->setSubject($values->subject)
             ->setBody($values->message);
 
-        foreach ($values->prijemci as $id) {
-            $mail->addBcc($adresy[$id]);
+        $adresati = array_intersect_key($adresy, array_flip($values->prijemci));
+        foreach ($adresati as $email) {
+            $mail->addBcc($email);
         }
 
-        $this->mailer->send($mail);
+        $this->mailService->odesliUcastnikum($mail, $adresati);
 
         $this->flashMessage('E-mail byl odeslán.');
 
@@ -353,7 +354,7 @@ class UzivatelMailSmsPresenter extends UzivatelPresenter
             $this->error('Účastník nebyl nalezen.');
         }
 
-        $this->sendSMSAndValidate([$user->telefon ?? ''], $values->message);
+        $this->sendSMSAndValidate([$user->id => $user->telefon ?? ''], $values->message);
 
         $this->redirect('Uzivatel:show', array('id' => $this->getParameter('id')));
     }
@@ -385,15 +386,15 @@ class UzivatelMailSmsPresenter extends UzivatelPresenter
     public function smsallFormSucceded(ArrayHash $values, array $telefony): void {
         $this->vyzadujOpravneni($this->smiPsatCelemuAp());
         $vybrane = array_intersect_key($telefony, array_flip($values->prijemci));
-        $this->sendSMSAndValidate(array_values($vybrane), $values->message);
+        $this->sendSMSAndValidate($vybrane, $values->message);
 
         $this->redirect('UzivatelList:list', array('id' => $this->getParameter('id')));
     }
 
-    /** @param list<string> $telefony */
+    /** @param array<int, string> $telefony Čísla podle ID účastníka. */
     private function sendSMSAndValidate(array $telefony, string $message): void {
         try {
-            $pocetCisel = $this->komunikace->posliSmsNaCisla($telefony, $message);
+            $pocetCisel = $this->komunikace->posliSmsNaCislaPodleUid($telefony, $message);
             $this->flashMessage('SMS byla odeslána na ' . $pocetCisel . ' čísel.');
         } catch (SmsSenderException $e) {
             $this->flashMessage('SMS nebyla odeslána. ' . $e->getMessage(), "danger");

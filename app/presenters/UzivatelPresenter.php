@@ -25,6 +25,7 @@ use App\Components;
 class UzivatelPresenter extends BasePresenter
 {
     private Services\PresunIpSluzba $presunIpSluzba;
+    private Model\HistorieKomunikace $historieKomunikace;
     private Model\SpravceOblasti $spravceOblasti;
     private Model\CestneClenstviUzivatele $cestneClenstviUzivatele;
     private Model\TypClenstvi $typClenstvi;
@@ -41,7 +42,7 @@ class UzivatelPresenter extends BasePresenter
     private Model\PovoleneSMTP $povoleneSMTP;
     private Model\DNat $dnat;
     protected CryptoSluzba $cryptosvc;
-    private Services\MailService $mailService;
+    protected Services\MailService $mailService;
     private Model\IdsConnector $idsConnector;
     private Model\AplikaceToken $aplikaceToken;
     private Model\Stitek $stitek;
@@ -104,6 +105,10 @@ class UzivatelPresenter extends BasePresenter
         $ulc = new UserLabelsComponent($this->stitek, $this->stitkyUzivatele);
         $ulc->setUserId($userId);
         return $ulc;
+    }
+
+    public function injectHistorieKomunikace(Model\HistorieKomunikace $historie): void {
+        $this->historieKomunikace = $historie;
     }
 
     public function injectPresunIpSluzba(Services\PresunIpSluzba $presunIpSluzba): void {
@@ -186,7 +191,7 @@ class UzivatelPresenter extends BasePresenter
         return $dotaz . "\n\nPokračovat?";
     }
 
-    public function renderShow(): void {
+    public function renderShow(int $stranaKomunikace = 1): void {
         if ($this->maVyplnenyParametr('id')) {
             $uid = $this->getParameter('id');
             if (($uzivatel = $this->uzivatel->getUzivatel($uid)) !== null) {
@@ -271,6 +276,15 @@ class UzivatelPresenter extends BasePresenter
                 }
 
                 $this->template->canViewOrEdit = $this->smiUpravitUzivatele($uzivatel);
+                if ($this->template->canViewOrEdit) {
+                    $zpravy = $this->historieKomunikace->proUcastnika((int) $uzivatel->id);
+                    $stranky = (new Nette\Utils\Paginator())
+                        ->setItemsPerPage(Model\HistorieKomunikace::NA_STRANKU)
+                        ->setItemCount($zpravy->count('*'))
+                        ->setPage(max(1, $stranaKomunikace));
+                    $this->template->strankyKomunikace = $stranky;
+                    $this->template->zpravy = $zpravy->limit($stranky->getItemsPerPage(), $stranky->getOffset())->fetchAll();
+                }
                 $this->template->dotazRozpisPlateb = $this->template->canViewOrEdit ? $this->dotazPredOdeslanimRozpisu($uzivatel) : null;
                 $this->template->hasCC = $this->cestneClenstviUzivatele->getHasCC($uzivatel->id);
 
@@ -298,6 +312,57 @@ class UzivatelPresenter extends BasePresenter
                 $this->template->smlouvy = $this->smlouva->getByUzivatelId($uid);
             }
         }
+    }
+
+    protected function createComponentKontaktForm(): Form {
+        $form = new Form();
+        $form->addRadioList('kanal', 'Způsob kontaktu', Model\HistorieKomunikace::KANALY)
+            ->setDefaultValue('telefon')
+            ->setRequired('Vyberte způsob kontaktu.');
+        $form->addText('cas', 'Kdy kontakt proběhl')
+            ->setHtmlType('datetime-local')
+            ->setRequired('Zadejte datum a čas kontaktu.');
+        $form->addText('predmet', 'Název')
+            ->addRule(Form::MaxLength, 'Zkraťte název na nejvýše %d znaků.', 120);
+        // Nette vyhodnotí setRequired před filtrem, proto zkontrolujeme i oříznutý text.
+        $chybiText = 'Napište, co jste s účastníkem řešili.';
+        $form->addTextArea('text', 'Poznámka', null, 4)
+            ->setRequired($chybiText)
+            ->addFilter(Strings::trim(...))
+            ->addRule(Form::MinLength, $chybiText, 1);
+        $form->addSubmit('ulozit', 'Uložit záznam');
+        $form->onSuccess[] = [$this, 'kontaktFormSucceded'];
+        return $form;
+    }
+
+    /** @param ArrayHash<mixed> $values */
+    public function kontaktFormSucceded(Form $form, ArrayHash $values): void {
+        $ucastnik = $this->uzivatel->getUzivatel($this->getParameter('id'));
+        $this->vyzadujOpravneni($this->getAction() === 'show' && $ucastnik !== null && $this->smiUpravitUzivatele($ucastnik));
+        $cas = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $values->cas, new \DateTimeZone('Europe/Prague'));
+        if ($cas === false || $cas->format('Y-m-d\TH:i') !== $values->cas || (int) $cas->format('Y') < 1000) {
+            $form->addError('Zadejte platné datum a čas kontaktu.');
+            return;
+        }
+        if ($cas > new \DateTimeImmutable()) {
+            $form->addError('Kontakt nemůže být v budoucnosti. Zkontrolujte datum a čas.');
+            return;
+        }
+
+        $uid = (int) $ucastnik->id;
+        $id = $this->historieKomunikace->zapisKontakt(
+            $uid,
+            $this->getIdentity()->getUid(),
+            $cas,
+            $values->kanal,
+            $values->predmet,
+            $values->text,
+        );
+        $this->flashMessage('Kontakt byl uložen.');
+        $this->redirect('Uzivatel:show#kontakt-' . $id, [
+            'id' => $uid,
+            'stranaKomunikace' => $this->historieKomunikace->strankaKontaktu($uid, $cas, $id),
+        ]);
     }
 
     public function renderPaymentSummary(): void {

@@ -18,7 +18,6 @@ class UzivatelActionsPresenter extends UzivatelPresenter
     private Model\AccountActivation $accountActivation;
     private Model\Uzivatel $uzivatel;
     private Services\PdfGenerator $pdfGenerator;
-    private Services\MailService $mailService;
 
     private Services\RequestDruzstvoContract $requestDruzstvoContract;
 
@@ -75,7 +74,6 @@ class UzivatelActionsPresenter extends UzivatelPresenter
         $this->pdfGenerator = $pdf;
         $this->accountActivation = $accActivation;
         $this->uzivatel = $uzivatel;
-        $this->mailService = $mailsvc;
         $this->requestDruzstvoContract = $requestDruzstvoContract;
     }
 
