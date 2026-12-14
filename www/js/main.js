@@ -709,6 +709,66 @@ $(document).ready(function () {
     });
 });
 
+// Záznam kontaktu mimo UserDB. I při otevření detailu v jiném časovém pásmu zadáváme pražský čas.
+$(function () {
+    var dialog = document.getElementById('kontakt-okno');
+    if (!dialog) return;
+
+    var trigger = document.getElementById('zapsat-kontakt');
+    var time = dialog.querySelector('input[name="cas"]');
+    var errors = document.getElementById('kontakt-chyby');
+    var form = dialog.querySelector('form');
+    var serverTime = Number(dialog.dataset.casServeru) * 1000;
+    var loadedAt = performance.now();
+
+    function pragueTime() {
+        var current = new Date(serverTime + (performance.now() - loadedAt));
+        var parts = {};
+        new Intl.DateTimeFormat('cs-CZ', {
+            timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+        }).formatToParts(current).forEach(function (part) {
+            parts[part.type] = part.value;
+        });
+        return parts.year + '-' + parts.month + '-' + parts.day + 'T' + parts.hour + ':' + parts.minute;
+    }
+
+    trigger.addEventListener('click', function () {
+        time.value = time.max = pragueTime();
+        dialog.showModal();
+        form.elements.namedItem('text').focus();
+    });
+    time.addEventListener('focus', function () {
+        time.max = pragueTime();
+    });
+    $(dialog).on('click', '[data-zavrit-kontakt]', function () {
+        dialog.close();
+    });
+    dialog.addEventListener('close', function () {
+        form.reset();
+        form.elements.namedItem('kanal').value = 'telefon';
+        form.elements.namedItem('text').value = '';
+        form.elements.namedItem('predmet').value = '';
+        if (errors) errors.hidden = true;
+        trigger.focus({ preventScroll: true });
+    });
+    if (errors) {
+        time.max = pragueTime();
+        dialog.showModal();
+        errors.focus();
+    }
+
+    // Zpětně zapsaný kontakt může ležet i na starší stránce.
+    var target = document.querySelector('#komunikace details:target');
+    if (target) {
+        dialog.parentElement.querySelectorAll('details[open]').forEach(function (row) {
+            row.open = false;
+        });
+        target.open = true;
+        target.scrollIntoView();
+    }
+});
+
 // Validace vsech formularu: zpravy u poli, bez zmeny serverovych chyb.
 $(document).ready(function () {
     var errorSequence = 0;

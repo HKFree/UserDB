@@ -351,6 +351,10 @@
         </div>
         </section>
 
+        {if $canViewOrEdit}
+            {include 'komunikace.latte'}
+        {/if}
+
         <section class="panel panel-default detail-panel">
         <div class="panel-heading"><h4>Události z IDS <small>za posledních 7 dní, max. 1000 záznamů</small></h4></div>
         <div class="panel-body">

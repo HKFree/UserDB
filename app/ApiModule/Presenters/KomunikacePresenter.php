@@ -2,7 +2,7 @@
 
 namespace App\ApiModule\Presenters;
 
-use Exception;
+use App\Services\SmsSenderException;
 use Nette\Application\Responses\JsonResponse;
 
 class KomunikacePresenter extends ApiPresenter
@@ -33,14 +33,19 @@ class KomunikacePresenter extends ApiPresenter
 
         parent::checkApID($u->Ap->id);
 
-        if ($this->komunikace->maValidniCislo($u) === false) {
+        if ($this->komunikace->maValidniCislo($u->id) === false) {
             $this->sendResponse(new JsonResponse(['result' => 'User doesnt have valid number', 'resultNumeric' => -4, 'serverTime' => date("c")]));
         }
 
         try {
-            $this->komunikace->posliSMS([$u], $text);
-        } catch (Exception $e) {
-            $this->sendResponse(new JsonResponse(['result' => 'SMS send failed', 'resultNumeric' => -3, 'reason' => strval($e), 'serverTime' => date("c")]));
+            $this->komunikace->posliSMS([$u->id], $text);
+        } catch (SmsSenderException) {
+            $this->sendResponse(new JsonResponse([
+                'result' => 'SMS send failed',
+                'resultNumeric' => -3,
+                'reason' => 'Could not submit the message to the SMS gateway.',
+                'serverTime' => date('c'),
+            ]));
         }
 
         $this->sendResponse(new JsonResponse(['result' => 'OK', 'resultNumeric' => 1]));

@@ -43,6 +43,49 @@ paths:
             application/json:
               result: "OK"
               serverTime: "2017-01-29T21:04:22+01:00"
+  /komunikace/send-s-m-s:
+    post:
+      summary: Odeslání SMS účastníkovi
+      description: >-
+        Po úspěšném předání SMS bráně se zpráva uloží do historie komunikace účastníka.
+        Klíč omezený na AP může odesílat jen účastníkům svého AP.
+      consumes:
+        - application/x-www-form-urlencoded
+      parameters:
+        - in: formData
+          name: uid
+          required: true
+          type: integer
+          description: ID účastníka
+        - in: formData
+          name: text
+          required: true
+          type: string
+          description: Text SMS
+      responses:
+        200:
+          description: >-
+            Kód resultNumeric 1 znamená předání bráně, -2 nenalezeného účastníka,
+            -3 chybu při předání a -4 neplatné telefonní číslo.
+          schema:
+            type: object
+            properties:
+              result:
+                type: string
+              resultNumeric:
+                type: integer
+                enum: [1, -2, -3, -4]
+              reason:
+                type: string
+                description: Obecný důvod chyby při předání bez interních údajů brány
+              serverTime:
+                type: string
+                format: date-time
+        401:
+          description: Neplatné přihlašovací údaje
+        403:
+          description: Klíč nemá přístup ke komunikaci nebo k AP účastníka
+
   /device-db:
     get:
       summary: Seznam oblastí (bez AP) pro potřeby DeviceDB

@@ -86,6 +86,8 @@ final class RecordingMexSmsSender extends Services\MexSmsSender
     /** @var list<array{array<array-key, string>, string}> */
     public array $calls = [];
 
+    public ?Services\SmsSenderException $failure = null;
+
     public function __construct() {
         parent::__construct('http://127.0.0.1:0/', 'test-only', 'test-only', new Cache(new MemoryStorage()));
     }
@@ -93,6 +95,9 @@ final class RecordingMexSmsSender extends Services\MexSmsSender
     /** @param array<array-key, string> $bnumbers */
     public function sendSMS(array $bnumbers, string $text): void {
         $this->calls[] = [$bnumbers, $text];
+        if ($this->failure !== null) {
+            throw $this->failure;
+        }
     }
 }
 

@@ -1,0 +1,42 @@
+<dialog id="kontakt-okno" aria-labelledby="kontakt-nadpis" data-cas-serveru="{=time()}">
+    <div class="kn-hlavicka">
+        <h4 id="kontakt-nadpis">Zapsat kontakt <small>{$u->jmeno} {$u->prijmeni} · UID {$u->id}</small></h4>
+        <button type="button" class="btn btn-link" data-zavrit-kontakt aria-label="Zavřít">
+            <i class="fa fa-times" aria-hidden="true"></i>
+        </button>
+    </div>
+    <form n:name="kontaktForm">
+        <div n:if="$form->hasErrors()" class="alert alert-danger" id="kontakt-chyby" role="alert" tabindex="-1">
+            <div n:foreach="$form->getErrors() as $chyba">{$chyba}</div>
+        </div>
+        <fieldset>
+            <legend>Způsob kontaktu</legend>
+            <div class="kn-kanaly">
+                <label n:foreach="$kanaly as $kod => $nazev">
+                    {$form['kanal']->getControlPart($kod)}
+                    <span><i class="fa fa-fw fa-{$ikony[$kod]}" aria-hidden="true"></i> {$nazev}</span>
+                </label>
+            </div>
+        </fieldset>
+        <div class="kn-kdy">
+            <div>
+                {label cas /}
+                {input cas, class => 'form-control'}
+            </div>
+            <div>
+                {label predmet}Název <small>(nepovinné)</small>{/label}
+                {input predmet, class => 'form-control', placeholder => 'Např. Termín návštěvy'}
+            </div>
+        </div>
+        {label text /}
+        {input text, class => 'form-control', placeholder => 'Co jste s účastníkem řešili a na čem jste se domluvili?'}
+        <p class="kn-autor">
+            <i class="fa fa-user-o" aria-hidden="true"></i> {$user->getIdentity()->getNick()} ({$user->getIdentity()->getUid()})
+        </p>
+        <div class="kn-akce">
+            <small><i class="fa fa-info-circle" aria-hidden="true"></i> Účastníkovi se nic neodesílá.</small>
+            <button type="button" class="btn btn-default" data-zavrit-kontakt>Zrušit</button>
+            <button n:name="ulozit" class="btn btn-primary"><i class="fa fa-check" aria-hidden="true"></i> Uložit záznam</button>
+        </div>
+    </form>
+</dialog>

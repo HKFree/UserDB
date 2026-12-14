@@ -76,13 +76,6 @@ class SpravaCcPresenterTest extends Tester\TestCase
         $session = new Nette\Http\Session($httpRequest, $httpResponse);
         $user = new Nette\Security\User(new Nette\Bridges\SecurityHttp\SessionStorage($session));
         $user->login(new Model\HkfIdentity(30, ['VV'], 'tester', ''));
-        $presenter = new SpravaCcTestPresenter(
-            new Model\CestneClenstviUzivatele($database, $user),
-            new Model\cc($database, $user),
-            new Model\Uzivatel($database, $user),
-            new Model\AP($database, $user),
-        );
-        $presenter->injectPrimary($httpRequest, $httpResponse, session: $session, user: $user);
         $mailer = new class () implements Nette\Mail\IMailer {
             /** @var list<Nette\Mail\Message> */
             public array $messages = [];
@@ -91,6 +84,23 @@ class SpravaCcPresenterTest extends Tester\TestCase
                 $this->messages[] = $mail;
             }
         };
+        $database->query('CREATE TABLE Komunikace (
+            Uzivatel_id INTEGER, cas DATETIME, kanal TEXT, smer TEXT, odesilatel TEXT, prijemce TEXT, predmet TEXT, text TEXT
+        )');
+        $uzivatel = new Model\Uzivatel($database, $user);
+        $presenter = new SpravaCcTestPresenter(
+            new Model\CestneClenstviUzivatele($database, $user),
+            new Model\cc($database, $user),
+            $uzivatel,
+            new Model\AP($database, $user),
+            new \App\Services\MailService(
+                $mailer,
+                $uzivatel,
+                new Nette\Application\LinkGenerator(new Nette\Application\Routers\RouteList(), $httpRequest->getUrl()),
+                new Model\HistorieKomunikace($database),
+            ),
+        );
+        $presenter->injectPrimary($httpRequest, $httpResponse, session: $session, user: $user);
         $presenter->setTestMailer($mailer);
 
         // Use the actual form so its date controls supply DateTimeImmutable values.
@@ -131,6 +141,7 @@ class SpravaCcPresenterTest extends Tester\TestCase
         Assert::same($endValue, $values->rights[1]->plati_do);
 
         Assert::count($decision === null ? 0 : 1, $mailer->messages);
+        Assert::same(0, $database->table('Komunikace')->count('*'));
         if ($decision !== null) {
             $mail = $mailer->messages[0];
             $end = in_array($endDate, [null, '', '0'], true) === false ? '31.12.2027' : 'neomezeně';

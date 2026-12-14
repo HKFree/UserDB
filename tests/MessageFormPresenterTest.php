@@ -94,6 +94,10 @@ final class MessageFormPresenterTest extends DatabaseTestCase
             foreach (['', '0', 'missing', '777111222'] as $phone) {
                 $member = $this->fixtures->member($ap->id, ['telefon' => $phone]);
                 $this->fixtures->role($member->id, $role, $area->id);
+                if ($phone === '777111222') {
+                    // Jeden správce může mít stejnou roli ve více oblastech.
+                    $this->fixtures->role($member->id, $role, $this->fixtures->area()->id);
+                }
             }
         }
         foreach (['0', '1'] as $group) {
@@ -104,6 +108,7 @@ final class MessageFormPresenterTest extends DatabaseTestCase
             ]);
             PermissionScenario::assertRedirect($result, 'sprava/nastroje');
             Assert::same([[['777111222'], 'Test']], $sender->calls);
+            Assert::same(0, $this->database->table('Komunikace')->count('*'));
         }
     }
 

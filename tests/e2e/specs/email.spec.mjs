@@ -1,4 +1,4 @@
-// Sends local mailbox messages to member 20028 and APs 201/202; no member data is changed.
+// Messages to member 20028 and APs 201/202 go to the local mailbox and the recipients' history.
 import { test, expect, personas } from '../fixtures.mjs';
 
 test.use({ persona: personas.soRozvetvena });
@@ -20,8 +20,34 @@ test('e-mail z detailu dorazí jedinému členovi se zadaným předmětem a text
     expect(mail.to).toBe('demo20028@example.invalid');
     expect(mail.subject).toBe('E2E smyšlené oznámení členovi');
     expect(mail.text.trim()).toBe('Dobrý den, toto je test zprávy pro jednoho člena.');
+    const latest = page.locator('#komunikace details').first();
+    await expect(latest.locator('summary')).toContainText(mail.subject);
+    await expect(latest).toContainText(mail.to);
+    await expect(latest).toContainText(mail.text.trim());
+    await expect(latest).toHaveAttribute('open', '');
     expect(mail.headers.cc ?? '').toBe('');
     expect(mail.headers.bcc ?? '').toBe('');
+});
+
+test('starší komunikace účastníka se stránkuje po deseti a otevře se u panelu', async ({ page }) => {
+    await page.goto('/uzivatel/show/20021');
+    const history = page.locator('#komunikace');
+    await expect(history.locator('details')).toHaveCount(10);
+    const summaries = history.locator('summary');
+    const firstPage = await summaries.allTextContents();
+    const total = Number.parseInt(await history.locator('.panel-heading h4 small').innerText(), 10);
+    expect(total).toBeGreaterThan(20);
+    await summaries.nth(1).press('Enter');
+    await expect(history.locator('details').nth(1)).toHaveAttribute('open', '');
+    await history.getByRole('link', { name: 'Starší' }).click();
+    await expect(page).toHaveURL(/stranaKomunikace=2#komunikace$/);
+    await expect(history).toContainText(`Strana 2 z ${Math.ceil(total / 10)}`);
+    await expect(history).toBeInViewport();
+    await expect(history.locator('details').first()).toHaveAttribute('open', '');
+    await expect(summaries).toHaveCount(10);
+    expect(await summaries.allTextContents()).not.toEqual(firstPage);
+    await history.getByRole('link', { name: 'Novější' }).click();
+    await expect(summaries).toHaveText(firstPage);
 });
 
 test('hromadný e-mail AP dorazí aktivním členům bez syntakticky chybné adresy', async ({ page, mailbox }) => {

@@ -66,7 +66,7 @@ class SpravaSmsPresenter extends SpravaPresenter
     /** @param array<array-key, int|string> $uzivateleID */
     private function sendSMSAndValidate(array $uzivateleID, string $message): void {
         try {
-            $pocetCisel = $this->komunikace->posliSMS($uzivateleID, $message);
+            $pocetCisel = $this->komunikace->posliSMS($uzivateleID, $message, interni: true);
             $this->flashMessage('SMS byla odeslána na ' . $pocetCisel . ' čísel.');
         } catch (SmsSenderException $e) {
             $this->flashMessage('SMS nebyla odeslána. ' . $e->getMessage(), "danger");

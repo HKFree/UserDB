@@ -54,6 +54,17 @@ final class MailingPresenterTest extends DatabaseTestCase
         }
         $messages = $this->container->getByType(RecordingMailer::class)->messages;
         Assert::count(2, $messages);
+        $history = $this->database->table('Komunikace')->where('Uzivatel_id', $this->member->id)->fetchAll();
+        Assert::count(2, $history);
+        $stored = $this->requireRow($this->database->table('Uzivatel')->get($this->member->id));
+        $code = $this->container->getByType(CryptoSluzba::class)->decrypt($stored->oneclick_auth);
+        Assert::contains($code, $messages[0]->getBody());
+        foreach ($history as $row) {
+            Assert::same($this->member->email . ', second@example.invalid', $row->prijemce);
+            Assert::same($messages[0]->getSubject(), $row->predmet);
+            Assert::notContains($code, $row->text);
+            Assert::notContains('/pub/user-email-feedback/', $row->text);
+        }
         Assert::same([$this->member->email => null, 'second@example.invalid' => null], $messages[0]->getHeader('To'));
         // The subject template ends in a newline, normalized by Nette Mail to a space.
         Assert::same('Služba SledovaniTV zdarma do 31.7.2026 v síti hkfree ', $messages[0]->getSubject());

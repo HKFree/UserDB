@@ -94,7 +94,7 @@ class KomunikaceSmsTest extends TestCase
     public function testInvalidNumbersDoNotCallGateway(): void {
         foreach (['neplatné', '+421 901 234 567', '12345', '', 'missing'] as $number) {
             $sender = new RecordingSmsSender();
-            $model = new Model\Komunikace($sender, new SmsUsers([1 => $number]));
+            $model = $this->komunikace($sender, new SmsUsers([1 => $number]));
 
             Assert::exception(fn () => $model->posliSMS([1], 'Test'), SmsSenderException::class, self::NO_NUMBER);
             Assert::same([], $sender->calls);
@@ -103,7 +103,7 @@ class KomunikaceSmsTest extends TestCase
 
     public function testEmptyRecipientsDoNotCallGateway(): void {
         $sender = new RecordingSmsSender();
-        $model = new Model\Komunikace($sender, new SmsUsers([]));
+        $model = $this->komunikace($sender, new SmsUsers([]));
 
         Assert::exception(fn () => $model->posliSMS([], 'Test'), SmsSenderException::class, self::NO_NUMBER);
         Assert::same([], $sender->calls);
@@ -112,7 +112,7 @@ class KomunikaceSmsTest extends TestCase
     public function testValidNumberCallsGateway(): void {
         foreach (['777222555', '+420 777 222 555', '420777222555'] as $number) {
             $sender = new RecordingSmsSender();
-            $model = new Model\Komunikace($sender, new SmsUsers([1 => $number]));
+            $model = $this->komunikace($sender, new SmsUsers([1 => $number]));
 
             $count = $model->posliSMS([1], 'Testovací zpráva');
 
@@ -123,7 +123,7 @@ class KomunikaceSmsTest extends TestCase
 
     public function testMixedNumbersSendOnlyValidRecipients(): void {
         $sender = new RecordingSmsSender();
-        $model = new Model\Komunikace($sender, new SmsUsers([
+        $model = $this->komunikace($sender, new SmsUsers([
             1 => 'neplatné', 2 => '777222555', 3 => 'missing', 4 => '+420 777 222 556',
         ]));
 
@@ -220,12 +220,20 @@ class KomunikaceSmsTest extends TestCase
         Assert::same([[['777222555'], 'Test']], $sender->calls);
     }
 
+    private function komunikace(RecordingSmsSender $sender, SmsUsers $users): Model\Komunikace {
+        $historie = new class (new OfflineDatabase()) extends Model\HistorieKomunikace {
+            public function zapisSms(array $cisla, string $text): void {
+            }
+        };
+        return new Model\Komunikace($sender, $users, $historie);
+    }
+
     private function createManagersPresenter(RecordingSmsSender $sender): SmsManagersPresenter {
         $managers = (new \ReflectionClass(Model\SpravceOblasti::class))->newInstanceWithoutConstructor();
         $users = new SmsUsers([1 => 'neplatné', 2 => '777222555']);
         return new SmsManagersPresenter(
             $managers,
-            new Model\Komunikace($sender, $users),
+            $this->komunikace($sender, $users),
             $users,
             new Model\AP(new OfflineDatabase(), new User(new MemoryUserStorage())),
         );
@@ -251,7 +259,7 @@ class KomunikaceSmsTest extends TestCase
         $presenter = \Test\TestEnvironment::container()->createInstance(SmsPresenter::class, [
             'uzivatel' => $users,
             'ap' => $ap,
-            'k' => new Model\Komunikace($sender, $users),
+            'k' => $this->komunikace($sender, $users),
         ]);
         $user = new User(new MemoryUserStorage());
         $presenter->injectPrimary(new Http\Request(new Http\UrlScript('http://localhost/')), new Http\Response(), user: $user);
