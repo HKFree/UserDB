@@ -84,6 +84,15 @@ do milisekundy.
 otevřené stránky. Po úpravě trvalo všech 12 opakování pod 0,8 s. Čekání neodstraňuj; díky němu se
 navíc do kontroly dostanou i chyby skriptů poslední stránky.
 
+## Pořadí e-mailů
+
+Při běhu `scripts/userdb_e2e.sh specs/cestne-clenstvi.spec.mjs` ve Floxu 14. 12. 2026
+vrátilo `mailbox.received()` rozhodnutí před zprávou o podání žádosti, přestože podle hlaviček
+`Date` odešlo o sekundu později. Soubory `.eml` se řadí podle náhodných názvů.
+
+**How to apply:** U více zpráv ověř jejich počet a každou najdi podle předmětu a příjemce.
+Záleží-li na pořadí, zkontroluj schránku už mezi jednotlivými kroky.
+
 ## Co kdo vidí v seznamech
 
 „Kompletní seznam členů“ (`/uzivatel-list/listall`, i jako výsledek hledání z horní lišty) ukazuje

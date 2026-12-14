@@ -87,9 +87,11 @@ rozpis: `/payment-schedule/show/ID`, smlouva: `/sprava-smluv/show/ID`.
 |---|---|---|
 | Čekající návrh, navrhovatel 1 | 20045 Čestnéčekající | ČČ 20045, typ 0 |
 | Čekající návrh, navrhovatel 20002 | 20046 Čestnédruhýnávrh | ČČ 20046, typ 1 |
-| Čekající návrh, člen bez platné adresy | 20072 Čestnýbezadresy | ČČ 20072, typ 0, navrhovatel 1; po rozhodnutí dostane e-mail jen navrhovatel a schvalující upozornění na člena |
-| Čekající návrh, navrhovatel bez platné adresy | 20073 Čestnýodchybného | ČČ 20073, typ 1, navrhovatel 20070; e-mail dostane jen člen a schvalující upozornění na navrhovatele |
-| Čekající návrh, člen ani navrhovatel bez platné adresy | 20074 Čestnýbezoznámení | ČČ 20074, typ 2, navrhovatel 20070; žádný e-mail neodejde a upozornění jmenuje oba |
+| Čekající návrh, člen bez platné adresy | 20072 Čestnýbezadresy | ČČ 20072, typ 0. E-mail dostane jen navrhovatel 1, bez upozornění pro schvalujícího |
+| Čekající návrh, navrhovatel bez platné adresy | 20073 Čestnýodchybného | ČČ 20073, typ 1. Žádný e-mail neodejde, schvalující uvidí upozornění na adresu navrhovatele 20070 |
+| Čekající návrh, obě adresy neplatné | 20074 Čestnýbezoznámení | ČČ 20074, typ 2. Žádný e-mail neodejde, upozornění se týká jen adresy navrhovatele 20070 |
+| Vlastní žádost s platnou adresou | 20012 Chybějícítelefon | ČČ 20085, typ 0. Člen dostane jeden e-mail jako navrhovatel |
+| Vlastní žádost bez platné adresy | 20070 Chybnýodesílatel | ČČ 20086, typ 1. Žádný e-mail neodejde, schvalující uvidí jedno upozornění na adresu navrhovatele |
 | Schválené bez konce | 20047 Čestnébezkonce | ČČ 20047, typ 2; rozpis internetu za 0 Kč |
 | Schválené s koncem za rok | 20048 Čestnéomezené | ČČ 20048, typ 3 |
 | Prošlé před týdnem | 20049 Čestnéprošlé | ČČ 20049, typ 4 |
@@ -317,7 +319,7 @@ Každá objemová IP adresa leží právě v jednom subnetu, a to na AP svého �
 | IPAdresa | 20000 až 20014, 20100 až 20107, 20200 až 20259 | 100000 až 126999 s mezerami |
 | SpravceOblasti | 20000 až 20030 s mezerami | 100000 |
 | ApiKlic | 200 až 204 | žádné |
-| Čestné členství | 20045 až 20052, 20072 až 20074, 20083 a 20084 | žádné |
+| Čestné členství | 20045 až 20052, 20072 až 20074, 20083 až 20086 | žádné |
 | Stitek | 21000 až 21004, 21010 až 21013, 21017 | žádné |
 | Smlouva / PodpisSmlouvy | 200000 až 200006 / 200000 až 200007 | žádné |
 | UzivatelskeKonto | 2000000 až 2002402 s mezerami | 9000000 až 9269999 s mezerami, 10000000 až 10323999, 11000000 až 11000549 |

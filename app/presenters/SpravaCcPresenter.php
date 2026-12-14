@@ -138,12 +138,15 @@ class SpravaCcPresenter extends SpravaPresenter
             if ($starePravo === null) {
                 $this->error('Čestné členství nebylo nalezeno.');
             }
-            $navrhovatel = $this->uzivatel->getUzivatel($pravo->zadost_podal);
-            $schvaleny = $this->uzivatel->getUzivatel($pravo->Uzivatel_id);
-            if ($navrhovatel === null || $schvaleny === null) {
+            $navrhovatel = $this->uzivatel->getUzivatel($starePravo->zadost_podal);
+            $schvaleny = $this->uzivatel->getUzivatel($starePravo->Uzivatel_id);
+            if ($navrhovatel === null || $schvaleny === null
+                || (string) $pravo->zadost_podal !== (string) $navrhovatel->id
+                || (string) $pravo->Uzivatel_id !== (string) $schvaleny->id
+            ) {
                 $this->error('Účastník nebyl nalezen.');
             }
-            $podklady[$key] = [$starePravo, $navrhovatel, $schvaleny];
+            $podklady[$key] = [$starePravo->schvaleno, $navrhovatel, $schvaleny];
         }
 
         // Zpracujeme prava až po ověření všech podkladů.
@@ -155,10 +158,15 @@ class SpravaCcPresenter extends SpravaPresenter
             }
 
             if (in_array($pravo->id, [null, '', 0, '0'], true) === false) {
-                [$starePravo, $navrhovatel, $schvaleny] = $podklady[$key];
-                $this->cestneClenstviUzivatele->update($pravoId, $pravo);
+                [$puvodniStav, $navrhovatel, $schvaleny] = $podklady[$key];
+                $this->cestneClenstviUzivatele->update($pravoId, [
+                    'plati_od' => $pravo->plati_od,
+                    'plati_do' => $pravo->plati_do,
+                    'poznamka' => $pravo->poznamka,
+                    'schvaleno' => $pravo->schvaleno,
+                ]);
 
-                if ($starePravo->schvaleno !== $pravo->schvaleno && ($pravo->schvaleno === 1 || $pravo->schvaleno === 2)) {
+                if ($puvodniStav !== $pravo->schvaleno && ($pravo->schvaleno === 1 || $pravo->schvaleno === 2)) {
                     $this->oznamRozhodnuti($pravo, $navrhovatel, $schvaleny);
                 }
             }
@@ -168,44 +176,35 @@ class SpravaCcPresenter extends SpravaPresenter
     }
 
     /**
-     * Rozhodnutí se dozví navrhovatel i člen. Komu oznámení nedošlo, to napíšeme schvalujícímu:
-     * neplatná adresa ani výpadek pošty nesmí zastavit zpracování dalších žádostí formuláře.
+     * Neplatná adresa ani výpadek pošty nesmí zastavit zpracování dalších žádostí.
      * @param ArrayHash<mixed> $pravo
      */
     private function oznamRozhodnuti(ArrayHash $pravo, ActiveRow $navrhovatel, ActiveRow $schvaleny): void {
         $stav = $pravo->schvaleno === 1 ? 'schválena' : 'zamítnuta';
-        $adresy = [];
-        $bezAdresy = [];
-        foreach ([$navrhovatel, $schvaleny] as $osoba) {
-            if ($this->maPlatnyEmail($osoba)) {
-                $adresy[] = $osoba->email;
-            } else {
-                // Člen, který si žádost podal sám, je ve výpisu jednou, a to jako člen.
-                $bezAdresy[$osoba->id] = $osoba->id === $schvaleny->id
-                    ? 'sám člen'
-                    : "navrhovatel $osoba->jmeno $osoba->prijmeni [$osoba->id]";
-            }
-        }
-
-        if ($adresy !== []) {
-            try {
-                $this->mailer->send($this->zpravaORozhodnuti($pravo, $stav, $adresy));
-            } catch (SendException $e) {
-                $this->flashMessage(sprintf(
-                    '%s Oznámení e-mailem se nepodařilo odeslat, výsledek je potřeba sdělit jinak. Chyba: %s',
-                    $this->popisRozhodnuti($schvaleny, $stav),
-                    $e->getMessage(),
-                ), 'danger');
-            }
-        }
-
-        if ($bezAdresy !== []) {
+        if ($this->maPlatnyEmail($navrhovatel) === false) {
             $this->flashMessage(sprintf(
-                '%s Oznámení e-mailem nedostal %s: v UserDB %s platnou e-mailovou adresu. Výsledek je potřeba sdělit jinak.',
+                '%s Navrhovatel %s %s [%d] nemá v UserDB platnou e-mailovou adresu. Výsledek mu sdělte jinak.',
                 $this->popisRozhodnuti($schvaleny, $stav),
-                implode(' ani ', $bezAdresy),
-                count($bezAdresy) === 1 ? 'nemá' : 'nemají',
+                $navrhovatel->jmeno,
+                $navrhovatel->prijmeni,
+                $navrhovatel->id,
             ), 'warning');
+            return;
+        }
+
+        try {
+            $mail = $this->zpravaORozhodnuti($pravo, $stav, $schvaleny);
+            $mail->addTo($navrhovatel->email);
+            $this->mailer->send($mail);
+        } catch (SendException $e) {
+            $this->flashMessage(sprintf(
+                '%s Navrhovatel %s %s [%d] nedostal oznámení e-mailem. Výsledek mu sdělte jinak. Chyba: %s',
+                $this->popisRozhodnuti($schvaleny, $stav),
+                $navrhovatel->jmeno,
+                $navrhovatel->prijmeni,
+                $navrhovatel->id,
+                $e->getMessage(),
+            ), 'danger');
         }
     }
 
@@ -213,21 +212,19 @@ class SpravaCcPresenter extends SpravaPresenter
         return "Žádost o čestné členství pro člena $schvaleny->jmeno $schvaleny->prijmeni [$schvaleny->id] je $stav.";
     }
 
-    /**
-     * @param ArrayHash<mixed> $pravo
-     * @param non-empty-list<string> $adresy
-     */
-    private function zpravaORozhodnuti(ArrayHash $pravo, string $stav, array $adresy): Message {
+    /** @param ArrayHash<mixed> $pravo */
+    private function zpravaORozhodnuti(ArrayHash $pravo, string $stav, ActiveRow $schvaleny): Message {
         $platiOd = $pravo->plati_od->format('d.m.Y');
         $platiDo = $pravo->plati_do?->format('d.m.Y') ?? 'neomezeně';
 
         $mail = new Message();
         $mail->setFrom('UserDB <userdb@hkfree.org>')
             ->setSubject('Žádost o čestné členství')
-            ->setBody("Dobrý den,\nbyla $stav žádost o čestné členství na dobu $platiOd - $platiDo.\nID:$pravo->Uzivatel_id\nPoznámka: $pravo->poznamka\n\n");
-        foreach ($adresy as $adresa) {
-            $mail->addTo($adresa);
-        }
+            ->setBody(
+                "Dobrý den,\n\nbyla $stav žádost o čestné členství na dobu $platiOd - $platiDo.\n"
+                . "Člen: $schvaleny->jmeno $schvaleny->prijmeni (ID $schvaleny->id)\n"
+                . "Poznámka: $pravo->poznamka\n\nS pozdravem\nHKFree.org\n"
+            );
 
         return $mail;
     }
