@@ -11,9 +11,14 @@ V kořeni repozitáře spusť `flox activate`. CLI i konfiguraci máš v projekt
 V `openspec/specs/` najdeš platné požadavky. Samostatný adresář `specs/`
 v kořeni slouží evidenci bezpečnostních nálezů.
 
+Změnu pojmenuj jako [větev](../AGENTS.md#název-větve-a-worktree) bez předpony.
+Například větev `orca/123-upravit-prava-ap` dává změnu `123-upravit-prava-ap`.
+Číslo issue pak spojuje návrh s větví, PR i archivem, kde archivace před název
+přidá datum.
+
 ```sh
 openspec list --specs
-zmena=upravit-prava-ap
+zmena=123-upravit-prava-ap
 openspec new change "$zmena"
 openspec instructions proposal --change "$zmena"
 ```

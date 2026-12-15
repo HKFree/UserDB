@@ -2778,7 +2778,8 @@ html {
     scroll-margin-top: 110px;
 }
 
-.detail-panel:target {
+.detail-panel:target,
+#komunikace:target > .detail-panel {
     border-color: var(--udb-line-5b9bd8);
     box-shadow: 0 0 0 3px var(--udb-shadow-428bca-a2);
 }
@@ -2822,6 +2823,9 @@ html {
 
 .log-panel .log-title::before {
     content: "\f054";
+    /* Šipka je jen ozdoba, prázdný alternativní text ji vynechá z přístupného názvu.
+       Prohlížeč, který zápis s lomítkem nezná, použije řádek nad ním. */
+    content: "\f054" / "";
     display: inline-block;
     width: 14px;
     font-family: FontAwesome;
@@ -2912,12 +2916,16 @@ html {
 }
 
 #komunikace {
+    position: relative;
     scroll-margin-top: 105px;
     font-size: 13px;
     line-height: 1.5;
     color: var(--udb-text-333333);
 }
-#komunikace .panel-heading small { font-size: 12px; color: var(--udb-text-6b7280); }
+#komunikace .panel-heading small { margin-left: 4px; font-size: 12px; color: var(--udb-text-6b7280); }
+/* Tlačítko stojí mimo sbalovaný panel, vizuálně ho posadíme do pravé části jeho hlavičky. */
+#zapsat-kontakt { position: absolute; top: 5px; right: 8px; }
+#komunikace > .log-panel > summary { padding-right: 150px; }
 #komunikace summary { cursor: pointer; }
 #komunikace :focus-visible { outline: 2px solid var(--udb-text-2165ae); outline-offset: -2px; }
 .kn-zprava { scroll-margin-top: 105px; }
@@ -3000,7 +3008,6 @@ details.kn-zprava[open] .fa-chevron-right { transform: rotate(90deg); }
     gap: 10px;
 }
 .kn-hlavicka { justify-content: space-between; }
-#komunikace > .kn-hlavicka { padding-block: 8px; }
 #kontakt-okno {
     width: 650px;
     max-width: calc(100vw - 24px);
@@ -3053,9 +3060,13 @@ details.kn-zprava[open] .fa-chevron-right { transform: rotate(90deg); }
 .kn-akce { justify-content: flex-end; flex-wrap: wrap; }
 .kn-akce small { margin-right: auto; }
 
+/* Na úzké obrazovce tlačítko Zapsat kontakt povyroste (32 px, od 690 px 40 px), hlavička panelu mu udělá místo. */
+@media (max-width: 767px) {
+    #komunikace > .log-panel > summary { padding-block: 10px; }
+}
 @media (max-width: 690px) {
     #komunikace { font-size: 14px; }
-    #komunikace .panel-heading h4 small { display: block; margin-top: 4px; }
+    #komunikace > .log-panel > summary { padding-block: 14px; }
     #kontakt-okno .kn-hlavicka { padding: 10px 12px; }
     #kontakt-okno h4 { font-size: 16px; }
     #kontakt-okno form { padding: 12px; }

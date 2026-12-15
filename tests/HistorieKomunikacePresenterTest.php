@@ -8,6 +8,9 @@ use App\Model\HistorieKomunikace;
 use App\Model\Komunikace;
 use App\Services\MailService;
 use App\Services\SmsSenderException;
+use DOMDocument;
+use DOMElement;
+use DOMXPath;
 use Nette\Mail\Message;
 use Nette\Mail\SendException;
 use Tracy\Debugger;
@@ -239,6 +242,30 @@ final class HistorieKomunikacePresenterTest extends DatabaseTestCase
         Assert::notContains('textZpravy', $denied);
     }
 
+    public function testSectionStartsCollapsedWithCountAndContactButtonOutside(): void {
+        $id = $this->s->member->id;
+        $empty = $this->document($this->detail($id));
+        Assert::false($this->panel($empty)->hasAttribute('open'));
+        Assert::same('Komunikace', $this->summaryText($empty));
+        Assert::count(1, $this->elements($empty, '//*[@id="komunikace"]//*[@id="zapsat-kontakt"]'));
+        Assert::count(1, $this->elements($empty, '//*[@id="komunikace"]//*[@id="kontakt-okno"]'));
+        // Obsah zavřeného <details> se nevykreslí: tlačítko i okno zápisu musí stát mimo panel.
+        Assert::count(0, $this->elements($empty, '//*[@id="komunikace"]//details//*[@id="zapsat-kontakt" or @id="kontakt-okno"]'));
+
+        for ($i = 1; $i <= 21; $i++) {
+            $this->database->table('Komunikace')->insert([
+                'Uzivatel_id' => $id, 'cas' => '2026-06-11 12:00:00', 'kanal' => 'sms', 'smer' => 'odchozi',
+                'odesilatel' => 'hkfree.org', 'prijemce' => '777123987', 'text' => sprintf('Zpráva-%02d', $i),
+            ]);
+        }
+        $full = $this->document($this->detail($id));
+        Assert::false($this->panel($full)->hasAttribute('open'));
+        Assert::same('Komunikace 21 záznamů', $this->summaryText($full));
+        $messages = $this->elements($full, '//*[@id="komunikace"]//details[contains(concat(" ", @class, " "), " kn-zprava ")]');
+        Assert::count(10, $messages);
+        Assert::same([], array_filter($messages, static fn (DOMElement $message): bool => $message->hasAttribute('open')));
+    }
+
     public function testOnlyTenRowsAreSentToBrowserAndLastPageIsClamped(): void {
         $id = $this->s->member->id;
         for ($i = 1; $i <= 21; $i++) {
@@ -262,6 +289,46 @@ final class HistorieKomunikacePresenterTest extends DatabaseTestCase
         Assert::contains('Strana 3 z 3', $last);
         Assert::contains('Zpráva-01', $last);
         Assert::notContains('stranaKomunikace=4', $last);
+    }
+
+    private function document(string $html): DOMXPath {
+        $document = new DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $document->loadHTML('<?xml encoding="UTF-8">' . $html);
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+        return new DOMXPath($document);
+    }
+
+    /** @return list<DOMElement> */
+    private function elements(DOMXPath $document, string $path): array {
+        $nodes = $document->query($path);
+        if ($nodes === false) {
+            throw new \LogicException('Invalid XPath: ' . $path);
+        }
+        $elements = [];
+        foreach ($nodes as $node) {
+            if ($node instanceof DOMElement) {
+                $elements[] = $node;
+            }
+        }
+        return $elements;
+    }
+
+    /** Sbalovací panel sekce, stejný jako u Historie změn. */
+    private function panel(DOMXPath $document): DOMElement {
+        $panels = $this->elements($document, '//*[@id="komunikace"]/details[contains(concat(" ", @class, " "), " log-panel ")]');
+        Assert::count(1, $panels);
+        return $panels[0];
+    }
+
+    private function summaryText(DOMXPath $document): string {
+        $summaries = $this->elements($document, '//*[@id="komunikace"]/details/summary');
+        Assert::count(1, $summaries);
+        return trim((string) preg_replace('/\s+/u', ' ', $summaries[0]->textContent));
     }
 }
 

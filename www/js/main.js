@@ -758,15 +758,33 @@ $(function () {
         errors.focus();
     }
 
-    // Zpětně zapsaný kontakt může ležet i na starší stránce.
-    var target = document.querySelector('#komunikace details:target');
-    if (target) {
-        dialog.parentElement.querySelectorAll('details[open]').forEach(function (row) {
+    // Odkaz na sekci (stránkování) nebo na záznam v ní (návrat po uložení kontaktu) sbalenou sekci
+    // rozbalí. Zpětně zapsaný kontakt může ležet i na starší stránce. Chrome otevírá předky cíle
+    // odkazu sám, jiné prohlížeče ne, proto panel otevíráme vždy.
+    var section = document.getElementById('komunikace');
+    var panel = section.querySelector('.log-panel');
+    function closeMessages() {
+        panel.querySelectorAll('.kn-zprava[open]').forEach(function (row) {
             row.open = false;
         });
-        target.open = true;
+    }
+    function openLinkedTarget() {
+        var id = location.hash.slice(1);
+        var target = id === '' ? null : document.getElementById(id);
+        if (!target || !section.contains(target)) return;
+        panel.open = true;
+        if (target.classList.contains('kn-zprava')) {
+            closeMessages();
+            target.open = true;
+        }
         target.scrollIntoView();
     }
+    openLinkedTarget();
+    window.addEventListener('hashchange', openLinkedTarget);
+    // Každé rozbalení sekce začíná sbalenými zprávami. Událost toggle neprobublává, zprávy ji nespustí.
+    panel.addEventListener('toggle', function () {
+        if (!panel.open) closeMessages();
+    });
 });
 
 // Validace vsech formularu: zpravy u poli, bez zmeny serverovych chyb.
