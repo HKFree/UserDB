@@ -49,8 +49,6 @@ class cc extends Table
                         END
                     ELSE
                         CASE
-                            WHEN U.ZpusobPripojeni_id = 2
-                                THEN DATE_FORMAT(LAST_DAY(U.zalozen + INTERVAL 2 MONTH), '%Y-%m-%d 23:59:59')
                             WHEN MONTH(U.zalozen + INTERVAL 7 DAY) > MONTH(U.zalozen)
                                 THEN DATE_FORMAT(U.zalozen + INTERVAL 7 DAY, '%Y-%m-%d 23:59:59')
                             ELSE DATE_FORMAT(LAST_DAY(CURDATE()), '%Y-%m-%d 23:59:59')
@@ -70,8 +68,6 @@ class cc extends Table
                 CC.schvaleno = 1 AND CC.plati_od < NOW()
                 AND (CC.plati_do IS NULL OR CC.plati_do > NOW())
             ) OR CASE
-                WHEN U.ZpusobPripojeni_id = 2
-                    THEN U.zalozen BETWEEN DATE_FORMAT(CURDATE() - INTERVAL 2 MONTH, '%Y-%m-01') AND NOW()
                 WHEN U.zalozen >= CURDATE() - INTERVAL 7 DAY
                     THEN U.zalozen BETWEEN CURDATE() - INTERVAL 7 DAY AND NOW()
                 ELSE U.zalozen BETWEEN CAST(DATE_FORMAT(NOW(), '%Y-%m-01') AS DATE) AND NOW()
