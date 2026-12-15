@@ -13,6 +13,7 @@ use Nette\Mail\SendException;
 use Tracy\Debugger;
 use Tracy\ILogger;
 use Tester\Assert;
+use Tester\DomQuery;
 
 require_once __DIR__ . '/bootstrap.php';
 
@@ -216,6 +217,11 @@ final class HistorieKomunikacePresenterTest extends DatabaseTestCase
         $empty = $this->detail($s->member->id);
         Assert::contains('Zatím žádná komunikace.', $empty);
         Assert::notContains('stranaKomunikace=', $empty);
+        $emptyPanel = DomQuery::fromHtml($empty);
+        Assert::false($emptyPanel->has('#komunikace[open]'));
+        $emptyCounts = $emptyPanel->find('#komunikace > summary small');
+        Assert::count(1, $emptyCounts);
+        Assert::same('0 záznamů', (string) $emptyCounts[0]);
         $history = $this->database->table('Komunikace');
         $history->insert([
             'Uzivatel_id' => $s->member->id, 'cas' => '2026-03-12 10:17:00', 'kanal' => 'email', 'smer' => 'prichozi',
@@ -236,7 +242,15 @@ final class HistorieKomunikacePresenterTest extends DatabaseTestCase
         Assert::notContains('textZpravy', $other);
         $denied = $this->detail($s->member->id, 2, 'otherSo');
         Assert::notContains('id="komunikace"', $denied);
+        Assert::notContains('id="zapsat-kontakt"', $denied);
         Assert::notContains('textZpravy', $denied);
+
+        $dom = DomQuery::fromHtml($html);
+        Assert::count(1, $dom->find('details#komunikace.log-panel'));
+        Assert::same('2 záznamy', (string) $dom->find('#komunikace > summary small')[0]);
+        Assert::false($dom->has('#komunikace[open], #komunikace details[open]'));
+        Assert::true($dom->has('button#zapsat-kontakt'));
+        Assert::false($dom->has('#komunikace #zapsat-kontakt'));
     }
 
     public function testOnlyTenRowsAreSentToBrowserAndLastPageIsClamped(): void {

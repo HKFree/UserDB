@@ -758,15 +758,19 @@ $(function () {
         errors.focus();
     }
 
-    // Zpětně zapsaný kontakt může ležet i na starší stránce.
-    var target = document.querySelector('#komunikace details:target');
-    if (target) {
-        dialog.parentElement.querySelectorAll('details[open]').forEach(function (row) {
-            row.open = false;
-        });
-        target.open = true;
-        target.scrollIntoView();
+    var panel = document.getElementById('komunikace');
+
+    function openHistoryTarget() {
+        var target = panel.querySelector('details.kn-zprava:target');
+        if (!target && !panel.matches(':target')) return;
+
+        panel.open = true;
+        if (target) target.open = true;
+        (target || panel).scrollIntoView();
     }
+
+    openHistoryTarget();
+    window.addEventListener('hashchange', openHistoryTarget);
 });
 
 // Validace vsech formularu: zpravy u poli, bez zmeny serverovych chyb.
