@@ -2803,7 +2803,7 @@ html {
     margin-left: auto;
 }
 
-/* Historie změn: zavřený oddíl <details>; nadpis vlevo se šipkou, která ukazuje, že jde rozbalit. */
+/* Historie změn a komunikace používají stejné rozbalovací záhlaví. */
 .log-panel > summary {
     display: block;
     cursor: pointer;
@@ -3000,7 +3000,7 @@ details.kn-zprava[open] .fa-chevron-right { transform: rotate(90deg); }
     gap: 10px;
 }
 .kn-hlavicka { justify-content: space-between; }
-#komunikace > .kn-hlavicka { padding-block: 8px; }
+.kn-zapis { margin-bottom: 6px; }
 #kontakt-okno {
     width: 650px;
     max-width: calc(100vw - 24px);
@@ -3055,7 +3055,6 @@ details.kn-zprava[open] .fa-chevron-right { transform: rotate(90deg); }
 
 @media (max-width: 690px) {
     #komunikace { font-size: 14px; }
-    #komunikace .panel-heading h4 small { display: block; margin-top: 4px; }
     #kontakt-okno .kn-hlavicka { padding: 10px 12px; }
     #kontakt-okno h4 { font-size: 16px; }
     #kontakt-okno form { padding: 12px; }

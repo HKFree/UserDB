@@ -102,6 +102,16 @@ Ověřeno 14. 12. 2026 ve Floxu, po změně prošly všechny tři scénáře.
 **How to apply:** Počkej na samotný `select` pomocí `locator.evaluate()` a přečti `selectedOptions`.
 Tak se dá odlišit prázdný výběr od dosud nenačteného formuláře.
 
+## URL po přesměrování s hláškou
+
+Nette přidává po uložení s `flashMessage()` do cílové adresy parametr `_fid`.
+Při zápisu zpětně datovaného kontaktu se vložil mezi `stranaKomunikace` a
+`#kontakt-…` (ověřeno 15. 12. 2026 v běhu `scripts/userdb_e2e.sh`).
+
+**How to apply:** V `toHaveURL()` čti parametry přes `url.searchParams`
+a fragment přes `url.hash`. Test pak nezávisí na pořadí ani sousedství
+částí adresy.
+
 ## Co kdo vidí v seznamech
 
 „Kompletní seznam členů“ (`/uzivatel-list/listall`, i jako výsledek hledání z horní lišty) ukazuje
