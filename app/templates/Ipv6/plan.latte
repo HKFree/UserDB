@@ -1,0 +1,69 @@
+{block title}Adresní plán IPv6{/block}
+{block content}
+<div class="page-head">
+    <h1 class="page-title">Adresní plán IPv6</h1>
+</div>
+<div class="panel panel-default detail-panel ipv6-summary">
+    <dl class="panel-body">
+        <div><dt>Bloků /40</dt> <dd>{$plan['celkem']}</dd></div>
+        <div><dt>Celých</dt> <dd>{$plan['cele']}</dd></div>
+        <div><dt>Dělených</dt> <dd>{$plan['delene']}</dd></div>
+        <div><dt>Evidovaných /44</dt> <dd>{$plan['dilku']}</dd></div>
+        <div><dt>Volných</dt> <dd class="ipv6-free">{$plan['volne']}</dd></div>
+    </dl>
+    <div class="panel-footer">
+        {if $plan['volny'] !== null}
+            Nejbližší volný blok /40
+            <strong class="ipv6-prefix">{$plan['volny']}</strong>
+            <button type="button" class="btn btn-default btn-sm copy-value-button" data-copy-value="{$plan['volny']}" aria-label="Zkopírovat volný blok /40"><i class="fa fa-copy" aria-hidden="true"></i> Kopírovat</button>
+        {else}
+            Žádný volný blok /40 nezbývá.
+        {/if}
+    </div>
+</div>
+{if $plan['bloky']}
+    <div class="table-scroll" role="region" aria-label="Adresní plán IPv6" tabindex="0">
+        <table class="table ipv6-plan">
+            <thead>
+                <tr><th>Blok</th><th>Stav</th><th>Rozložení</th><th>Oblast</th><th>Obsazenost</th><th>Akce</th></tr>
+            </thead>
+            <tbody>
+            {foreach $plan['bloky'] as $blok}
+                <tr>
+                    <th scope="row" class="ipv6-prefix">{$blok['prefix']}</th>
+                    {if $blok['cely'] !== null}
+                        <td>celý</td>
+                        <td><div class="ipv6-strip" role="img" aria-label="Celý blok je přidělený"><span class="is-used"></span></div></td>
+                        {include pridel, pridel => $blok['cely'], celkem => 256}
+                    {else}
+                        <td>dělený na /44, {$blok['obsazeno']} / 16</td>
+                        <td>
+                            <div class="ipv6-strip" role="img" aria-label="Obsazeno {$blok['obsazeno']} z 16 dílků">
+                                <span n:foreach="$blok['dilky'] as $dilek" n:class="$dilek ? is-used"></span>
+                            </div>
+                        </td>
+                        <td colspan="2"></td>
+                        <td><a n:href="blok prefix => $blok['prefix'], id => null"><i class="fa fa-th" aria-hidden="true"></i> Rozdělení</a></td>
+                    {/if}
+                </tr>
+                {foreach $blok['dilky'] as $dilek}
+                    <tr n:if="$dilek !== null" class="ipv6-child">
+                        <th scope="row" class="ipv6-prefix"><i class="fa fa-level-up fa-rotate-90" aria-hidden="true"></i> {$dilek['prefix']}</th>
+                        <td colspan="2"></td>
+                        {include pridel, pridel => $dilek, celkem => 16}
+                    </tr>
+                {/foreach}
+            {/foreach}
+            </tbody>
+        </table>
+    </div>
+{else}
+    <p class="section-empty">Žádná oblast nemá evidovaný IPv6 prefix.</p>
+{/if}
+{/block}
+
+{define pridel}
+    <td class="ipv6-owner"><a n:href="Ap:list id => $pridel['oblastId']">{$pridel['oblast']}</a></td>
+    <td>{$pridel['obsazeno']} / {$celkem} subnetů /48</td>
+    <td><a n:href="prehled id => $pridel['id']">Přehled bloků</a></td>
+{/define}

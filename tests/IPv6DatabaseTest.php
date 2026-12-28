@@ -33,6 +33,24 @@ final class IPv6DatabaseTest extends DatabaseTestCase
         Assert::exception(fn () => $model->insertRow($data + ['Oblast_id' => $oblast->id]), UniqueConstraintViolationException::class);
     }
 
+    public function testRozsahyPlanu(): void {
+        $model = $this->container->getByType(IPv6Prefix::class);
+        $log = $this->container->getByType(\App\Model\Log::class);
+        $sluzba = new IPv6Sluzba(['2001:db8:1000::/40', '2001:db8:900::/40', '2001:db8:800::/39', '2001:db8::/44'], $model, $log);
+        $this->fixtures->insert('IPv6Prefix', ['prefix' => '2001:db8:810::/44', 'Oblast_id' => $this->fixtures->area()->id]);
+        $plan = $sluzba->plan();
+        Assert::same(3, $plan['celkem']);
+        Assert::same(2, $plan['volne']);
+        Assert::same('2001:db8:900::/40', $plan['volny']);
+        Assert::exception(fn () => $sluzba->blok('2001:db8::/40'), \DomainException::class);
+        $prazdny = (new IPv6Sluzba([], $model, $log))->plan();
+        Assert::same(0, $prazdny['cele']);
+        Assert::same(0, $prazdny['delene']);
+        Assert::same(0, $prazdny['dilku']);
+        Assert::same(0, $prazdny['volne']);
+        Assert::null($prazdny['volny']);
+    }
+
     public function testPravidla(): void {
         $oblast = $this->fixtures->area();
         $ap = $this->fixtures->ap($oblast->id);

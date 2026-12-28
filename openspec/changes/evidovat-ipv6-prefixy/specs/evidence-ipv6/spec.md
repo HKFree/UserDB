@@ -6,7 +6,7 @@ Evidence IPv6 říká, které prefixy patří oblasti, které subnety AP a kter�
 
 ### Requirement: Zápis a tvar prefixu
 
-Systém MUST přijmout prefix v zápisu CIDR, oříznout mezery a konce řádků na okrajích a uložit i zobrazit ho ve zkráceném tvaru malými písmeny. Systém MUST odmítnout zápis, který není IPv6 prefix, jehož délka neodpovídá úrovni (oblast `/40`, AP `/48`, člen `/56`), jehož adresa není adresou sítě pro danou délku nebo který neleží celý v některém z povolených rozsahů z konfigurace. Chybová hláška MUST říct, co je špatně a jak zápis opravit.
+Systém MUST přijmout prefix v zápisu CIDR, oříznout mezery a konce řádků na okrajích a uložit i zobrazit ho ve zkráceném tvaru malými písmeny. Systém MUST odmítnout zápis, který není IPv6 prefix, jehož délka neodpovídá úrovni (oblast `/40` nebo `/44`, AP `/48`, člen `/56`), jehož adresa není adresou sítě pro danou délku nebo který neleží celý v některém z povolených rozsahů z konfigurace. Chybová hláška MUST říct, co je špatně a jak zápis opravit.
 
 #### Scenario: Rozepsaný zápis s mezerami
 
@@ -20,7 +20,7 @@ Systém MUST přijmout prefix v zápisu CIDR, oříznout mezery a konce řádků
 
 #### Scenario: Délka neodpovídá úrovni
 
-- **WHEN** správce uloží u člena `2001:db8:910::/48` nebo u AP `2001:db8:910::/44`
+- **WHEN** správce uloží u člena `2001:db8:910::/48`, u AP `2001:db8:910::/44` nebo u oblasti `2001:db8:900::/42`
 - **THEN** systém nic neuloží a oznámí, jakou délku daná úroveň vyžaduje
 
 #### Scenario: Rozsah mimo povolené rozsahy
@@ -35,7 +35,7 @@ Systém MUST přijmout prefix v zápisu CIDR, oříznout mezery a konce řádků
 
 ### Requirement: Prefixy oblasti
 
-Systém MUST umožnit evidovat u oblasti více prefixů `/40` s popisem. Stránka oblasti MUST prefixy ukázat každému, kdo ji vidí. Upravit je smí jen ten, kdo smí upravit AP dané oblasti (VV, TECH, KONTROLA, SO a ZSO té oblasti). Systém MUST odmítnout prefix, který už eviduje jiná oblast nebo je ve formuláři dvakrát.
+Systém MUST umožnit evidovat u oblasti více prefixů s popisem, každý o délce `/40` nebo `/44`. Stránka oblasti MUST prefixy ukázat každému, kdo ji vidí. Upravit je smí jen ten, kdo smí upravit AP dané oblasti (VV, TECH, KONTROLA, SO a ZSO té oblasti). Systém MUST odmítnout prefix, který už eviduje jiná oblast nebo je ve formuláři dvakrát, a prefix, který se překrývá s jiným prefixem oblasti (`/44` uvnitř evidovaného `/40` nebo `/40` nad evidovaným `/44`), ať ho drží jiná oblast, nebo tatáž.
 
 #### Scenario: Správce oblasti přidá prefix
 
@@ -52,6 +52,26 @@ Systém MUST umožnit evidovat u oblasti více prefixů `/40` s popisem. Stránk
 - **WHEN** správce uloží u oblasti prefix, který eviduje jiná oblast
 - **THEN** systém nic neuloží a oznámí, která oblast prefix drží
 
+#### Scenario: Oblast s prefixy /44
+
+- **WHEN** správce uloží u jedné oblasti `2001:db8:c00::/44` a u druhé `2001:db8:c10::/44`
+- **THEN** systém oba prefixy uloží a stránky obou oblastí je ukážou
+
+#### Scenario: /44 uvnitř cizího /40
+
+- **WHEN** jedna oblast eviduje `2001:db8:900::/40` a správce uloží u jiné oblasti `2001:db8:910::/44`
+- **THEN** systém nic neuloží a oznámí, že prefix leží v prefixu `2001:db8:900::/40`, a která oblast ho drží
+
+#### Scenario: /40 nad cizím /44
+
+- **WHEN** jedna oblast eviduje `2001:db8:c10::/44` a správce uloží u jiné oblasti `2001:db8:c00::/40`
+- **THEN** systém nic neuloží a oznámí, který evidovaný prefix by nový prefix překryl a která oblast ho drží
+
+#### Scenario: Překryv ve vlastním formuláři
+
+- **WHEN** správce odešle formulář oblasti s řádky `2001:db8:c00::/40` a `2001:db8:c10::/44`
+- **THEN** systém nic neuloží a oznámí, že se řádky překrývají
+
 #### Scenario: Oblast bez prefixu
 
 - **WHEN** uživatel otevře stránku oblasti bez evidovaného prefixu
@@ -65,6 +85,11 @@ Systém MUST umožnit ve formuláři AP přidat, upravit a odebrat více subnet�
 
 - **WHEN** správce uloží u AP `2001:db8:910::/48` a oblast AP eviduje `2001:db8:900::/40`
 - **THEN** detail AP subnet ukáže s popisem a počtem obsazených bloků
+
+#### Scenario: Subnet v prefixu /44
+
+- **WHEN** správce uloží u AP `2001:db8:c13::/48` a oblast AP eviduje `2001:db8:c10::/44`
+- **THEN** systém subnet uloží; `2001:db8:c23::/48` ze sousedního `/44` jiné oblasti odmítne
 
 #### Scenario: Subnet mimo prefix oblasti
 
@@ -175,12 +200,17 @@ Systém MUST odmítnout odebrání nebo změnu prefixu oblasti, ve kterém lež�
 
 ### Requirement: Přehled bloků
 
-Systém MUST každému přihlášenému uživateli ukázat pro prefix oblasti a pro subnet AP přehled všech 256 podřízených bloků: které jsou volné, které obsazené a kým (AP názvem, člen ID a přezdívkou). Odkaz na detail držitele MUST být jen u toho, koho smí uživatel upravit; poznámku u prefixu člena MUST přehled ukázat jen tomu, kdo smí toho člena upravit. Přehled MUST ukázat nejbližší volný blok a stav MUST být čitelný i bez barev. První blok subnetu AP MUST být označený jako obvyklá síť zařízení AP.
+Systém MUST každému přihlášenému ukázat pro prefix oblasti a subnet AP přehled podřízených bloků (256, u prefixu `/44` 16): volné a obsazené s držitelem (AP názvem, člen ID a přezdívkou). Odkaz na držitele a poznámku u prefixu člena MUST ukázat jen tomu, kdo smí držitele upravit. Přehled MUST ukázat nejbližší volný blok, stav MUST být čitelný i bez barev a první blok subnetu AP MUST být označený jako obvyklá síť zařízení AP.
 
 #### Scenario: Subnet s několika prefixy
 
 - **WHEN** uživatel otevře přehled subnetu `2001:db8:910::/48`, ve kterém mají dva členové prefix
 - **THEN** vidí 256 bloků, u dvou z nich ID a přezdívku člena, u ostatních stav „volný“ a nahoře nejbližší volný blok
+
+#### Scenario: Prefix oblasti /44
+
+- **WHEN** uživatel otevře přehled prefixu oblasti `2001:db8:c10::/44`, ve kterém má jedno AP subnet
+- **THEN** vidí 16 bloků `/48`, jeden obsazený s názvem AP, a souhrn obsazenosti počítaný ze 16
 
 #### Scenario: Člen, kterého nesmím upravit
 
@@ -216,6 +246,11 @@ Formulář člena MUST nabídnout tlačítko, které přidá řádek s nejnižš
 - **WHEN** AP nemá žádný subnet nebo jsou všechny jeho subnety plné
 - **THEN** formulář řádek nepřidá a oznámí důvod
 
+#### Scenario: Návrh z prefixu /44
+
+- **WHEN** oblast AP eviduje jen `2001:db8:c10::/44`, ve kterém je obsazený `2001:db8:c10::/48`, a správce stiskne tlačítko návrhu ve formuláři AP
+- **THEN** formulář dostane nový řádek s `2001:db8:c11::/48`
+
 ### Requirement: Hledání podle IPv6
 
 Horní hledání MUST pro IPv6 adresu nebo prefix najít nejkonkrétnější záznam, který adresu obsahuje: člena s prefixem, jinak AP se subnetem, jinak oblast s prefixem. Adresu s délkou a hostitelskou částí MUST hledat jako samotnou adresu. U AP a oblasti MUST hlášení říct, kam výraz spadá; že není přidělený níž, MUST tvrdit jen u dotazu dlouhého aspoň jako podřízená úroveň. Není-li adresa v evidenci, systém MUST to oznámit. Hledání jiných výrazů se nemění.
@@ -245,10 +280,58 @@ Horní hledání MUST pro IPv6 adresu nebo prefix najít nejkonkrétnější zá
 - **WHEN** uživatel hledá adresu z prefixu oblasti mimo subnety AP
 - **THEN** systém otevře přehled prefixu oblasti s hlášením, že adresa není přidělená žádnému AP
 
+#### Scenario: Adresa v prefixu oblasti /44
+
+- **WHEN** uživatel hledá adresu z prefixu oblasti `2001:db8:c10::/44` mimo subnety AP
+- **THEN** systém otevře přehled tohoto prefixu s hlášením, kam adresa spadá
+
 #### Scenario: Adresa mimo evidenci
 
 - **WHEN** uživatel hledá `2001:db8:ffff::1` a žádný záznam ji neobsahuje
 - **THEN** systém oznámí, že adresa v evidenci IPv6 není
+
+### Requirement: Adresní plán
+
+Systém MUST každému přihlášenému ukázat adresní plán: tabulku bloků `/40` s evidovaným prefixem oblasti. Celý blok MUST mít souvislý pruh, oblast a počet obsazených `/48`. Blok dělený na `/44` MUST mít pruh o 16 dílcích a řádek pro každý evidovaný `/44` s oblastí a počtem obsazených `/48`. Plán MUST ukázat počty celých, dělených a volných bloků a nejbližší volný `/40`. Stav MUST být čitelný i bez barev.
+
+#### Scenario: Celý a dělený blok
+
+- **WHEN** jedna oblast eviduje `2001:db8:900::/40` a dvě jiné oblasti `2001:db8:c00::/44` a `2001:db8:c10::/44`
+- **THEN** plán ukáže blok `2001:db8:900::/40` jako celý s názvem oblasti a blok `2001:db8:c00::/40` jako dělený se dvěma z 16 dílků obsazenými a s řádkem pro každý `/44` s názvem jeho oblasti
+
+#### Scenario: Souhrn a nejbližší volný blok
+
+- **WHEN** uživatel otevře plán a povolený rozsah je `2001:db8::/32`
+- **THEN** vidí počet celých, dělených a volných bloků z 256 a nejnižší `/40`, ve kterém není evidovaný žádný prefix oblasti, s tlačítkem pro kopírování
+
+#### Scenario: Prázdná evidence
+
+- **WHEN** žádná oblast prefix neeviduje
+- **THEN** plán místo tabulky sdělí, že žádný prefix oblasti evidovaný není, a ukáže nejbližší volný `/40`
+
+### Requirement: Rozdělení bloku /40
+
+Systém MUST každému přihlášenému ukázat rozdělení bloku `/40` z povolených rozsahů na 16 dílků `/44` v mřížce 4 × 4 označených `0` až `f`. Obsazený dílek MUST ukázat oblast, počet obsazených `/48` a odkaz na přehled bloků, volný MUST nabídnout zkopírování prefixu. Stránka MUST ukázat počty dílků a nejbližší volný `/44`. Celý přidělený blok MUST stránka oznámit s odkazem na jeho přehled. Stav MUST být čitelný i bez barev.
+
+#### Scenario: Dělený blok
+
+- **WHEN** uživatel otevře rozdělení `2001:db8:c00::/40`, kde oblasti evidují `2001:db8:c00::/44` a `2001:db8:c10::/44`
+- **THEN** vidí 16 dílků, u dvou název oblasti a počet obsazených `/48`, u čtrnácti stav „volný“ a nahoře nejbližší volný `2001:db8:c20::/44`
+
+#### Scenario: Blok přidělený celý
+
+- **WHEN** uživatel otevře rozdělení `2001:db8:900::/40`, který celý eviduje jedna oblast
+- **THEN** stránka sdělí, že blok je celý přidělený této oblasti, a odkáže na jeho přehled bloků
+
+#### Scenario: Blok bez evidence
+
+- **WHEN** uživatel otevře rozdělení bloku `/40` z povoleného rozsahu, ve kterém není evidovaný žádný prefix
+- **THEN** vidí 16 volných dílků
+
+#### Scenario: Neplatný blok
+
+- **WHEN** uživatel otevře rozdělení pro zápis, který není `/40` z povoleného rozsahu
+- **THEN** systém odpoví HTTP 404
 
 ### Requirement: Historie změn IPv6
 

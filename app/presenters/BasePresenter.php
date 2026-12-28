@@ -283,7 +283,7 @@ abstract class BasePresenter extends Nette\Application\UI\Presenter
             $this->redirect('Ap:show', ['id' => $shoda->Ap_id]);
         }
         $this->flashMessage(match (true) {
-            $prefix->delka === 40 => "Hledaný výraz je prefix oblasti $shoda->prefix.",
+            (string) $prefix === $shoda->prefix => "Hledaný výraz je prefix oblasti $shoda->prefix.",
             $prefix->delka < 48 => "Hledaný výraz spadá do prefixu oblasti $shoda->prefix.",
             $prefix->delka < 56 => "Hledaný výraz spadá do prefixu oblasti $shoda->prefix. Není přidělený žádnému AP.",
             default => "Adresa není přidělená členovi ani žádnému AP. Spadá do prefixu oblasti $shoda->prefix.",

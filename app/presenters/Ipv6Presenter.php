@@ -50,12 +50,24 @@ final class Ipv6Presenter extends BasePresenter
         }
         try {
             $data = $this->ipv6Formular->oddel($values);
-            $this->ipv6->atomicky(fn () => $this->ipv6Sluzba->uloz(Vlastnik::Oblast, $id, $data['radky'], $data['otisk']));
+            $this->ipv6->atomickyProOblast(fn () => $this->ipv6Sluzba->uloz(Vlastnik::Oblast, $id, $data['radky'], $data['otisk']));
         } catch (\DomainException $chyba) {
             $this->chybaIpv6($form, $chyba);
             return;
         }
         $this->redirect('Ap:list', ['id' => $id]);
+    }
+
+    public function renderPlan(): void {
+        $this->template->plan = $this->ipv6Sluzba->plan();
+    }
+
+    public function actionBlok(string $prefix): void {
+        try {
+            $this->template->blok = $this->ipv6Sluzba->blok($prefix);
+        } catch (\DomainException) {
+            $this->error('Zadejte IPv6 blok /40 z povoleného rozsahu.');
+        }
     }
 
     public function renderPrehled(int $id): void {
@@ -82,6 +94,7 @@ final class Ipv6Presenter extends BasePresenter
         }
         $this->template->zaznam = $zaznam;
         $this->template->bloky = $sit->bloky();
+        $this->template->rozdeleni = $sit->delka === 44 ? (string) $sit->nadrazeny(40) : null;
         $this->template->obsazene = $obsazene;
         $this->template->drzitele = $drzitele;
         $this->template->volny = $this->ipv6Sluzba->volny($zaznam->prefix, [], $obsazene);

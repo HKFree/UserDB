@@ -114,12 +114,18 @@ class ApPresenter extends BasePresenter
 
     private function rozsahyIpv6(Model\IPv6Vlastnik $typ, int $id): void {
         $rozsahy = $this->ipv6->vlastni($typ, $id);
-        $obsazeno = [];
+        $obsazenost = [];
         foreach ($rozsahy as $rozsah) {
-            $obsazeno[$rozsah->id] = count($this->ipv6Sluzba->obsazene($rozsah->prefix));
+            $sit = new Model\IPv6Rozsah($rozsah->prefix);
+            $bloky = $sit->bloky();
+            $obsazenost[$rozsah->id] = [
+                'pocet' => count($this->ipv6->podlePrefixu($bloky)),
+                'celkem' => count($bloky),
+                'rozdeleni' => $sit->delka === 44 ? (string) $sit->nadrazeny(40) : null,
+            ];
         }
         $this->template->ipv6 = $rozsahy;
-        $this->template->obsazeno = $obsazeno;
+        $this->template->obsazenost = $obsazenost;
     }
 
     public function renderShow(): void {

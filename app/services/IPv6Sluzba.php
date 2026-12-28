@@ -9,10 +9,13 @@ use App\Model\IPv6Rozsah;
 use App\Model\IPv6Vlastnik as Vlastnik;
 use App\Model\Log;
 use App\Model\TextProSloupceUtf8;
+use Nette\Database\DriverException;
 use Nette\Database\Table\ActiveRow;
 use Nette\Database\UniqueConstraintViolationException;
 
 /** @phpstan-type Radek array{id: int, prefix: string, popis: string}
+ * @phpstan-type Pridel array{id: int, prefix: string, oblastId: int, oblast: string, obsazeno: int}
+ * @phpstan-type Blok array{prefix: string, cely: ?Pridel, dilky: array<string, Pridel|null>, obsazeno: int, volny: ?string}
  * @phpstan-import-type LogEntry from Log
  */
 final class IPv6Sluzba
@@ -28,7 +31,7 @@ final class IPv6Sluzba
         $puvodni = $this->model->vlastni($typ, $id);
         $vysledek = [];
         foreach ($radky as $radek) {
-            $prefix = new IPv6Rozsah($radek['prefix'], $typ->delka());
+            $prefix = new IPv6Rozsah($radek['prefix'], ...$typ->delky());
             $text = (string) $prefix;
             $this->overRozsah($prefix);
             $popis = $this->overPopis($typ, $radek['popis']);
@@ -45,6 +48,9 @@ final class IPv6Sluzba
             unset($puvodni[$klic]);
             $vysledek[$text] = ['id' => $klic, 'prefix' => $text, 'popis' => $popis];
         }
+        if ($typ === Vlastnik::Oblast) {
+            $this->overPrekryvy($id, $vysledek);
+        }
         foreach ($puvodni as $smazany) {
             $this->overVolny($smazany);
         }
@@ -58,6 +64,28 @@ final class IPv6Sluzba
         $kolize = $this->model->findOneBy(['prefix' => $text]);
         if ($kolize !== null && $kolize->id !== $klic) {
             throw $this->kolize($kolize, $typ, $id);
+        }
+    }
+
+    /** O vlastních přídělech rozhoduje výsledný obsah formuláře, v databázi hledáme jen cizí.
+     * @param array<string, Radek> $radky
+     */
+    private function overPrekryvy(int $id, array $radky): void {
+        foreach (array_keys($radky) as $text) {
+            $prefix = new IPv6Rozsah($text);
+            $mensi = $prefix->delka === 44;
+            $kandidati = $mensi ? [(string) $prefix->nadrazeny(40)] : $prefix->dilky();
+            foreach ($kandidati as $kandidat) {
+                if (isset($radky[$kandidat])) {
+                    throw new \DomainException("Prefixy $text a $kandidat nelze uložit, řádky se překrývají. Upravte jeden z nich.");
+                }
+            }
+            foreach ($this->model->podlePrefixu($kandidati) as $shoda) {
+                if ($shoda->Oblast_id !== $id) {
+                    $vztah = $mensi ? 'leží v prefixu' : 'překrývá prefix';
+                    throw new \DomainException("Prefix $text $vztah $shoda->prefix oblasti {$shoda->Oblast->jmeno}. Zvolte jiný blok.");
+                }
+            }
         }
     }
 
@@ -81,6 +109,19 @@ final class IPv6Sluzba
      * @param list<Radek> $radky
      */
     public function uloz(Vlastnik $typ, int $id, array $radky, string $otisk, ?int $oblastId = null): void {
+        try {
+            $this->ulozZamcene($typ, $id, $radky, $otisk, $oblastId);
+        } catch (DriverException $chyba) {
+            // 1205 je vypršené čekání na zámek, 1213 deadlock se souběžným uložením nadřazené nebo podřízené úrovně.
+            if (in_array($chyba->getDriverCode(), [1205, 1213], true) === false) {
+                throw $chyba;
+            }
+            throw new \DomainException('Příděly IPv6 právě ukládá někdo jiný. Odešlete formulář znovu.', 0, $chyba);
+        }
+    }
+
+    /** @param list<Radek> $radky */
+    private function ulozZamcene(Vlastnik $typ, int $id, array $radky, string $otisk, ?int $oblastId): void {
         $puvodni = $this->model->zamkni($typ, $id);
         if ($otisk !== $this->otisk($puvodni)) {
             throw new \DomainException('Příděly IPv6 se změnily. Načtěte formulář znovu.');
@@ -146,7 +187,7 @@ final class IPv6Sluzba
 
     public function najdi(IPv6Rozsah $prefix): ?ActiveRow {
         $kandidati = [];
-        foreach ([56, 48, 40] as $delka) {
+        foreach ([56, 48, 44, 40] as $delka) {
             if ($prefix->delka >= $delka) {
                 $kandidati[] = (string) $prefix->nadrazeny($delka);
             }
@@ -158,6 +199,129 @@ final class IPv6Sluzba
             }
         }
         return null;
+    }
+
+    /** @return array{celkem: int, cele: int, delene: int, dilku: int, volne: int, volny: ?string, bloky: list<Blok>} */
+    public function plan(): array {
+        $pridely = $this->pridelyOblasti();
+        $bloky = [];
+        foreach (array_keys($pridely) as $text) {
+            $sit = (new IPv6Rozsah($text))->nadrazeny(40);
+            $cislo = $sit->cisloBloku40();
+            $bloky[$cislo] ??= $this->rozdelBlok($sit, $pridely);
+        }
+        return $this->souhrnPlanu($bloky) + ['bloky' => array_values($bloky)];
+    }
+
+    /** Začátek a první číslo za koncem každého povoleného rozsahu bloků /40.
+     * @return array<int, int>
+     */
+    private function intervalyPlanu(): array {
+        $intervaly = [];
+        foreach ($this->povolene as $cidr) {
+            $sit = new IPv6Rozsah($cidr);
+            if ($sit->delka <= 40) {
+                $od = $sit->cisloBloku40();
+                $intervaly[$od] = max($intervaly[$od] ?? 0, $od + (1 << (40 - $sit->delka)));
+            }
+        }
+        ksort($intervaly, SORT_NUMERIC);
+        $konec = 0;
+        foreach ($intervaly as $od => $do) {
+            // Překrývající se CIDR je celý uvnitř předchozího rozsahu.
+            if ($od < $konec) {
+                unset($intervaly[$od]);
+            } else {
+                $konec = $do;
+            }
+        }
+        return $intervaly;
+    }
+
+    /** Jen bloky /40 z povolených rozsahů. Volné bloky není třeba všechny vyjmenovat.
+     * @param array<int, Blok> $bloky
+     * @return array{celkem: int, cele: int, delene: int, dilku: int, volne: int, volny: ?string}
+     */
+    private function souhrnPlanu(array $bloky): array {
+        $celkem = $cele = $delene = $dilku = 0;
+        $volny = null;
+        foreach ($this->intervalyPlanu() as $od => $do) {
+            $celkem += $do - $od;
+            foreach ($bloky as $cislo => $blok) {
+                if ($cislo < $od || $cislo >= $do) {
+                    continue;
+                }
+                if ($blok['cely'] !== null) {
+                    $cele++;
+                } else {
+                    $delene++;
+                    $dilku += $blok['obsazeno'];
+                }
+            }
+            while ($od < $do && isset($bloky[$od])) {
+                $od++;
+            }
+            if ($od < $do) {
+                $volny ??= IPv6Rozsah::zapisBloku40($od);
+            }
+        }
+        return [
+            'celkem' => $celkem, 'cele' => $cele, 'delene' => $delene, 'dilku' => $dilku,
+            'volne' => $celkem - $cele - $delene, 'volny' => $volny,
+        ];
+    }
+
+    /** @return Blok */
+    public function blok(string $zapis): array {
+        $sit = new IPv6Rozsah($zapis, 40);
+        $this->overRozsah($sit);
+        return $this->rozdelBlok($sit, $this->pridelyOblasti($sit));
+    }
+
+    /** @return array<string, Pridel> */
+    private function pridelyOblasti(?IPv6Rozsah $blok = null): array {
+        $pocty = [];
+        $pridely = [];
+        foreach ($this->model->proPlan($blok) as $radek) {
+            if ($radek->Oblast_id === null) {
+                $subnet = new IPv6Rozsah($radek->prefix);
+                foreach (Vlastnik::Oblast->delky() as $delka) {
+                    $rodic = (string) $subnet->nadrazeny($delka);
+                    $pocty[$rodic] = ($pocty[$rodic] ?? 0) + 1;
+                }
+            } else {
+                $pridely[$radek->prefix] = $radek;
+            }
+        }
+        $vysledek = [];
+        foreach ($pridely as $text => $radek) {
+            $vysledek[$text] = [
+                'id' => $radek->id, 'prefix' => $text, 'oblastId' => $radek->Oblast_id,
+                'oblast' => $radek->oblast, 'obsazeno' => $pocty[$text] ?? 0,
+            ];
+        }
+        return $vysledek;
+    }
+
+    /** @param array<string, Pridel> $pridely
+     * @return Blok
+     */
+    private function rozdelBlok(IPv6Rozsah $sit, array $pridely): array {
+        $cely = $pridely[(string) $sit] ?? null;
+        $dilky = [];
+        $volny = null;
+        $obsazeno = 0;
+        if ($cely === null) {
+            foreach ($sit->dilky() as $dilek) {
+                $dilky[$dilek] = $pridely[$dilek] ?? null;
+                if ($dilky[$dilek] === null) {
+                    $volny ??= $dilek;
+                } else {
+                    $obsazeno++;
+                }
+            }
+        }
+        return ['prefix' => (string) $sit, 'cely' => $cely, 'dilky' => $dilky, 'obsazeno' => $obsazeno, 'volny' => $volny];
     }
 
     private function overPopis(Vlastnik $typ, string $popis): string {
@@ -200,18 +364,18 @@ final class IPv6Sluzba
         if ($typ === Vlastnik::Oblast) {
             return;
         }
-        $rodic = (string) $prefix->nadrazeny($typ->delka() - 8);
-        $zaznam = $this->model->rodic($rodic);
         if ($typ === Vlastnik::Clen) {
-            if ($zaznam?->Ap_id === null) {
+            $rodic = (string) $prefix->nadrazeny(48);
+            if ($this->model->rodic([$rodic])?->Ap_id === null) {
                 throw new \DomainException("Pro prefix $prefix nejdřív zapište subnet $rodic u AP.");
             }
             return;
         }
+        $zaznam = $this->model->rodic([(string) $prefix->nadrazeny(40), (string) $prefix->nadrazeny(44)]);
         if ($zaznam === null || $zaznam->Oblast_id !== $oblastId) {
             $rozsahy = $this->model->vlastni(Vlastnik::Oblast, (int) $oblastId);
             if ($rozsahy === []) {
-                throw new \DomainException('U této oblasti nejdřív zapište IPv6 prefix /40.');
+                throw new \DomainException('U této oblasti nejdřív zapište IPv6 prefix /40 nebo /44.');
             }
             throw new \DomainException("Subnet $prefix musí ležet v prefixech oblasti " . implode(', ', array_column($rozsahy, 'prefix')) . '.');
         }
@@ -263,7 +427,7 @@ final class IPv6Sluzba
         $vynechat = [];
         foreach ($rozepsane as $zapis) {
             try {
-                $vynechat[] = (string) new IPv6Rozsah($zapis, $typ->delka());
+                $vynechat[] = (string) new IPv6Rozsah($zapis, ...$typ->delky());
             } catch (\DomainException) {
                 // Návrh funguje i při rozepsaném nebo prázdném řádku.
             }

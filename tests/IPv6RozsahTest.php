@@ -67,6 +67,22 @@ final class IPv6RozsahTest extends TestCase
         }
     }
 
+    public function testDelkyVlastniku(): void {
+        Assert::same([40, 44], \App\Model\IPv6Vlastnik::Oblast->delky());
+        Assert::same([48], \App\Model\IPv6Vlastnik::Ap->delky());
+        Assert::same([56], \App\Model\IPv6Vlastnik::Clen->delky());
+    }
+
+    public function testBloky44(): void {
+        $dilky = (new IPv6Rozsah('2001:db8:c00::/40'))->dilky();
+        Assert::count(16, array_unique($dilky));
+        Assert::same('2001:db8:cf0::/44', $dilky[15]);
+        $bloky = (new IPv6Rozsah($dilky[15]))->bloky();
+        Assert::count(16, array_unique($bloky));
+        Assert::same('2001:db8:cf0::/48', $bloky[0]);
+        Assert::same('2001:db8:cff::/48', $bloky[15]);
+    }
+
     public function testBloky(): void {
         $subnet = new IPv6Rozsah('2001:db8:910::/48');
         Assert::same('2001:db8:900::/40', (string) $subnet->nadrazeny(40));

@@ -4,13 +4,17 @@
         {if $ipv6}
             <div class="table-scroll" role="region" aria-label="Rozsahy IPv6" tabindex="0">
                 <table class="table table-striped ipv6-table">
-                    <thead><tr><th>{if $jeAp}Subnet /48{else}Prefix /40{/if}</th><th>Popis</th><th>Obsazeno</th><th>Akce</th></tr></thead>
+                    <thead><tr><th>{if $jeAp}Subnet /48{else}Prefix{/if}</th><th>Popis</th><th>Obsazeno</th><th>Akce</th></tr></thead>
                     <tbody>
                     <tr n:foreach="$ipv6 as $rozsah">
                         <td class="ipv6-prefix">{$rozsah->prefix}</td>
                         <td>{$rozsah->popis}</td>
-                        <td>{$obsazeno[$rozsah->id]} / 256</td>
-                        <td><a n:href="Ipv6:prehled id => $rozsah->id">Přehled bloků</a></td>
+                        {var $stav = $obsazenost[$rozsah->id]}
+                        <td>{$stav['pocet']} / {$stav['celkem']}</td>
+                        <td>
+                            <a n:href="Ipv6:prehled id => $rozsah->id">Přehled bloků</a>
+                            <a n:if="$stav['rozdeleni'] !== null" n:href="Ipv6:blok prefix => $stav['rozdeleni'], id => null">Rozdělení /40</a>
+                        </td>
                     </tr>
                     </tbody>
                 </table>
@@ -20,6 +24,7 @@
         {else}
             <p class="section-empty">Oblast nemá evidovaný žádný IPv6 prefix.</p>
         {/if}
+        <a n:if="$jeAp === false" n:href="Ipv6:plan id => null" class="btn btn-default btn-sm">Adresní plán IPv6</a>
         <a n:if="!$jeAp && $smiUpravitPrefixy" n:href="Ipv6:oblast id => $oblastId" class="btn btn-default btn-sm">Upravit IPv6 prefixy</a>
     </div>
 </section>

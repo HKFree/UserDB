@@ -2,18 +2,20 @@
 {block content}
 <div class="page-head">
     <h1 class="page-title">Přehled bloků <span class="ipv6-prefix">{$zaznam->prefix}</span></h1>
+    <a n:href="plan id => null" class="btn btn-default">Adresní plán IPv6</a>
+    <a n:if="$rozdeleni !== null" n:href="blok prefix => $rozdeleni, id => null" class="btn btn-default">Rozdělení /40</a>
     {if $zaznam->Ap_id}
         <a n:href="Ap:show id => $zaznam->Ap_id" class="btn btn-default">AP {$zaznam->Ap->jmeno}</a>
     {else}
         <a n:href="Ap:list id => $zaznam->Oblast_id" class="btn btn-default">Oblast {$zaznam->Oblast->jmeno}</a>
     {/if}
 </div>
-<p>Obsazeno <strong>{count($obsazene)} / 256</strong> · Volných bloků <strong>{256 - count($obsazene)}</strong></p>
+<p>Obsazeno <strong>{count($obsazene)} / {count($bloky)}</strong> · Volných bloků <strong>{count($bloky) - count($obsazene)}</strong></p>
 {if $volny !== null}
     <p>Nejbližší volný blok <strong class="ipv6-prefix">{$volny}</strong>
         <button type="button" class="btn btn-default btn-xs copy-value-button" data-copy-value="{$volny}" aria-label="Zkopírovat volný blok" title="Zkopírovat volný blok"><i class="fa fa-copy" aria-hidden="true"></i> Kopírovat</button>
     </p>
-{elseif count($obsazene) === 256}
+{elseif count($obsazene) === count($bloky)}
     <p class="alert alert-info">Žádný volný blok nezbývá.</p>
 {else}
     <p class="alert alert-info">Volný je pouze první blok pro zařízení AP. Ten se automaticky nenavrhuje.</p>

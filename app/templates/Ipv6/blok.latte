@@ -1,0 +1,53 @@
+{block title}Rozdělení bloku {$blok['prefix']}{/block}
+{block content}
+<div class="page-head">
+    <h1 class="page-title">Rozdělení bloku <span class="ipv6-prefix">{$blok['prefix']}</span></h1>
+    <a n:href="plan id => null" class="btn btn-default"><i class="fa fa-arrow-left" aria-hidden="true"></i> Adresní plán IPv6</a>
+</div>
+{if $blok['cely'] !== null}
+    {var $cely = $blok['cely']}
+    <p class="alert alert-info">
+        Blok je celý přidělený oblasti <a n:href="Ap:list id => $cely['oblastId']">{$cely['oblast']}</a>.
+        <a n:href="prehled id => $cely['id']" class="alert-link">Přehled bloků</a>
+    </p>
+{else}
+    <div class="panel panel-default detail-panel ipv6-summary">
+        <div class="panel-body">
+            <span>Obsazeno <strong>{$blok['obsazeno']} / 16</strong></span>
+            <span>Volných <strong class="ipv6-free">{16 - $blok['obsazeno']}</strong></span>
+        </div>
+        <div class="panel-footer">
+            {if $blok['volny'] !== null}
+                Nejbližší volný dílek /44
+                <strong class="ipv6-prefix">{$blok['volny']}</strong>
+                <button type="button" class="btn btn-default btn-sm copy-value-button" data-copy-value="{$blok['volny']}" aria-label="Zkopírovat volný dílek /44"><i class="fa fa-copy" aria-hidden="true"></i> Kopírovat</button>
+            {else}
+                Žádný volný dílek /44 nezbývá.
+            {/if}
+        </div>
+    </div>
+    <div class="ipv6-grid">
+        {foreach $blok['dilky'] as $prefix => $dilek}
+            <section n:class="panel, panel-default, ipv6-tile, $dilek ? is-used">
+                <div class="panel-heading">
+                    <span class="ipv6-index">{dechex($iterator->counter0)}</span>
+                    {if $dilek}<strong>obsazený</strong>{else}<span class="ipv6-free">volný</span>{/if}
+                </div>
+                <div class="panel-body">
+                    <h2 class="ipv6-prefix">{$prefix}</h2>
+                    {if $dilek}
+                        <a n:href="Ap:list id => $dilek['oblastId']">{$dilek['oblast']}</a>
+                        <div>
+                            {$dilek['obsazeno']} / 16 subnetů /48
+                            <progress max="16" value="{$dilek['obsazeno']}" aria-label="Obsazenost {$prefix}"></progress>
+                        </div>
+                        <a n:href="prehled id => $dilek['id']" class="btn btn-default btn-sm">Přehled bloků</a>
+                    {else}
+                        <button type="button" class="btn btn-default btn-sm copy-value-button" data-copy-value="{$prefix}" aria-label="Zkopírovat {$prefix}"><i class="fa fa-copy" aria-hidden="true"></i> Kopírovat</button>
+                    {/if}
+                </div>
+            </section>
+        {/foreach}
+    </div>
+{/if}
+{/block}

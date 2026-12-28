@@ -38,10 +38,10 @@ final class IPv6Formular
 
     private function pridejRadky(Form $form, Vlastnik $typ): Replicator {
         $nazev = $typ === Vlastnik::Ap ? 'IPv6 subnet' : 'IPv6 prefix';
-        $delka = $typ->delka();
+        $delka = implode(' nebo /', $typ->delky());
         $radky = $form->addDynamic('ipv6', static function (Container $radek) use ($typ, $nazev, $delka): void {
             $radek->addHidden('id');
-            $radek->addText('prefix', "$nazev /$delka")->setRequired("Zadejte $nazev /$delka nebo odstraňte prázdný řádek.");
+            $radek->addText('prefix', "$nazev /$delka")->setRequired("Zadejte $nazev /$delka, nebo odstraňte prázdný řádek.");
             $radek->addText('popis', $typ === Vlastnik::Clen ? 'Poznámka' : 'Popis');
             $radek->addSubmit('remove', 'Odstranit')->setHtmlAttribute('class', 'btn btn-danger btn-xs')->addRemoveOnClick();
         });
@@ -66,7 +66,7 @@ final class IPv6Formular
     private function pridejNavrh(Form $form, Replicator $radky, Vlastnik $typ): void {
         /** @var SelectBox $vyber */
         $vyber = $form[$typ === Vlastnik::Clen ? 'Ap_id' : 'Oblast_id'];
-        $tlacitko = $radky->addSubmit('volny', 'Přidat volný /' . $typ->delka())
+        $tlacitko = $radky->addSubmit('volny', 'Přidat volný /' . $typ->delky()[0])
             ->setHtmlAttribute('class', 'btn btn-xs ip-subnet-form-add')->setValidationScope([]);
         $tlacitko->onClick[] = function () use ($form, $radky, $vyber, $typ): void {
             $form->onSuccess = [];

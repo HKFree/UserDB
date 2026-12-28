@@ -56,6 +56,35 @@ final class IPv6SoubehDatabaseTest extends TestCase
         $this->db->query('UPDATE migrations SET ready = 1');
     }
 
+    public function testZamekOblasti(): void {
+        $model = TestEnvironment::container($this->druhe)->getByType(IPv6Prefix::class);
+        $zamek = 'userdb-ipv6-oblasti-' . $this->db->fetchField('SELECT DATABASE()');
+        $pdo = $this->druhe->getConnection()->getPdo();
+        $spojeni = $this->druhe->getConnection();
+        $puvodni = $spojeni->onQuery;
+        $poradi = [];
+        $spojeni->onQuery[] = static function (\Nette\Database\Connection $db, \Nette\Database\ResultSet|\Throwable $vysledek) use (&$poradi, $pdo): void {
+            if ($vysledek instanceof \Nette\Database\ResultSet && preg_match('~(GET_LOCK|RELEASE_LOCK)\(~', $vysledek->getQueryString(), $shoda) === 1) {
+                $poradi[] = [$shoda[1], $pdo->inTransaction()];
+            }
+        };
+        try {
+            $operace = function () use ($pdo, $zamek): void {
+                Assert::true($pdo->inTransaction());
+                Assert::same(0, $this->db->fetchField('SELECT GET_LOCK(?, 0)', $zamek));
+            };
+            $model->atomickyProOblast($operace, 0);
+            Assert::same(1, $this->db->fetchField('SELECT IS_FREE_LOCK(?)', $zamek));
+            Assert::exception(fn () => $model->atomickyProOblast(static function (): never {
+                throw new \DomainException('Chyba zápisu');
+            }, 0), \DomainException::class, 'Chyba zápisu');
+            Assert::same(1, $this->db->fetchField('SELECT IS_FREE_LOCK(?)', $zamek));
+            Assert::same([['GET_LOCK', false], ['RELEASE_LOCK', false], ['GET_LOCK', false], ['RELEASE_LOCK', false]], $poradi);
+        } finally {
+            $spojeni->onQuery = $puvodni;
+        }
+    }
+
     public function testPridelPoNacteniSubnetu(): void {
         $container = TestEnvironment::container($this->db);
         $model = $container->getByType(IPv6Prefix::class);
@@ -63,6 +92,42 @@ final class IPv6SoubehDatabaseTest extends TestCase
         $otisk = $sluzba->otisk($model->vlastni(Vlastnik::Ap, $this->ap));
         $this->druhe->table('IPv6Prefix')->insert(['Uzivatel_id' => $this->clen, 'prefix' => '2001:db8:910:100::/56']);
         Assert::exception(fn () => $sluzba->uloz(Vlastnik::Ap, $this->ap, [], $otisk, $this->oblast), IPv6Obsazeno::class);
+    }
+
+    public function testHledaniRodiceNezamykaMezeru(): void {
+        $model = TestEnvironment::container($this->db)->getByType(IPv6Prefix::class);
+        // Kandidát /44 neexistuje a leží za posledním záznamem. Jeho zamykací čtení by zamklo
+        // mezeru v indexu a souběžné uložení jiného AP do ní by čekalo nebo skončilo deadlockem.
+        $rodic = $model->rodic(['2001:db8:900::/40', '2001:db8:f80::/44']);
+        Assert::same($this->oblast, $rodic?->Oblast_id);
+        $this->druhe->table('IPv6Prefix')->insert(['Ap_id' => $this->ap, 'prefix' => '2001:db8:f85::/48']);
+        Assert::same(2, $this->druhe->table('IPv6Prefix')->where('Ap_id', $this->ap)->count('*'));
+        // Nalezený rodič zůstává zamčený do konce transakce.
+        Assert::exception(
+            fn () => $this->druhe->table('IPv6Prefix')->where('prefix', '2001:db8:900::/40')->delete(),
+            \Nette\Database\DriverException::class,
+        );
+        Assert::null($model->rodic(['2001:db8:800::/40', '2001:db8:810::/44']));
+    }
+
+    public function testRodicPoZmeneZaSnimkem(): void {
+        $model = TestEnvironment::container($this->db)->getByType(IPv6Prefix::class);
+        // První běžné čtení otevře snímek transakce, ve kterém oblast drží /40.
+        Assert::same(2, $this->db->fetchField('SELECT COUNT(*) FROM IPv6Prefix WHERE prefix LIKE ?', '2001:db8:9%'));
+        $this->druhe->table('IPv6Prefix')->where('prefix', '2001:db8:900::/40')->delete();
+        $this->druhe->table('IPv6Prefix')->insert(['Oblast_id' => $this->oblast, 'prefix' => '2001:db8:910::/44']);
+        $rodic = $model->rodic(['2001:db8:900::/40', '2001:db8:910::/44']);
+        Assert::same($this->oblast, $rodic?->Oblast_id);
+    }
+
+    public function testCekaniNaZamekJeChybaFormulare(): void {
+        $this->db->fetchField('SELECT id FROM Uzivatel WHERE id = ? FOR UPDATE', $this->clen);
+        $sluzba = TestEnvironment::container($this->druhe)->getByType(IPv6Sluzba::class);
+        Assert::exception(
+            fn () => $sluzba->uloz(Vlastnik::Clen, $this->clen, [], ''),
+            \DomainException::class,
+            'Příděly IPv6 právě ukládá někdo jiný. Odešlete formulář znovu.',
+        );
     }
 
     public function testPrvniPridelJinehoClenaNeceka(): void {

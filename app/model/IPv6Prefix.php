@@ -22,6 +22,21 @@ final class IPv6Prefix extends Table
         return $this->findBy(['prefix' => $prefixy])->fetchPairs('prefix');
     }
 
+    /** Oblasti a subnety AP ze stejného snímku, bez přídělů členů.
+     * @return list<\Nette\Database\Row>
+     */
+    public function proPlan(?IPv6Rozsah $blok): array {
+        $sql = 'SELECT p.id, p.prefix, p.Oblast_id, o.jmeno AS oblast
+            FROM IPv6Prefix p LEFT JOIN Oblast o ON o.id = p.Oblast_id
+            WHERE (p.Oblast_id IS NOT NULL OR p.Ap_id IS NOT NULL)';
+        $parametry = [];
+        if ($blok !== null) {
+            $sql .= ' AND p.prefix IN (?)';
+            $parametry[] = [(string) $blok, ...$blok->dilky(), ...$blok->bloky()];
+        }
+        return array_values($this->connection->fetchAll($sql . " ORDER BY INET6_ATON(SUBSTRING_INDEX(p.prefix, '/', 1))", ...$parametry));
+    }
+
     /** Dávková kontrola držitelů podle Uzivatel::maIpAdresuVSubnetuCizihoAp().
      * @param list<int> $clenove
      * @param list<int> $oblasti
@@ -52,9 +67,18 @@ final class IPv6Prefix extends Table
         )->fetchPairs('id', 'id');
     }
 
-    /** Rodič nesmí mezi ověřením a zápisem přídělu zmizet. */
-    public function rodic(string $prefix): ?\Nette\Database\Row {
-        return $this->connection->fetch('SELECT Ap_id, Oblast_id FROM IPv6Prefix WHERE prefix = ? LOCK IN SHARE MODE', $prefix);
+    /** Rodič nesmí mezi ověřením a zápisem přídělu zmizet. Zamyká se jen nalezený záznam:
+     * zamykací čtení chybějícího kandidáta by zamklo mezeru v indexu a souběžná uložení
+     * do ní by na sebe čekala.
+     * @param list<string> $kandidati
+     */
+    public function rodic(array $kandidati): ?\Nette\Database\Row {
+        $dotaz = 'SELECT Ap_id, Oblast_id FROM IPv6Prefix WHERE prefix IN (?) LOCK IN SHARE MODE';
+        $nalezeny = $this->connection->fetchField('SELECT prefix FROM IPv6Prefix WHERE prefix IN (?)', $kandidati);
+        $rodic = $nalezeny === null ? null : $this->connection->fetch($dotaz, [$nalezeny]);
+        // Snímek transakce může být starší než poslední změna prefixů; rozhoduje aktuální stav.
+        // Mezera zamčená při neúspěchu nevadí, volající pak ukládání odmítne a transakci vrátí.
+        return $rodic ?? $this->connection->fetch($dotaz, $kandidati);
     }
 
     /** @return array<int, ActiveRow> */
@@ -88,6 +112,22 @@ final class IPv6Prefix extends Table
 
     public function zamkniAp(int $id): ?int {
         return $this->connection->fetchField('SELECT Oblast_id FROM Ap WHERE id = ? FOR UPDATE', $id);
+    }
+
+    /** /40 a /44 mohou kolidovat i přes unikátní index. Zámek musí předcházet snímku transakce,
+     * volá se proto mimo transakci; uvnitř cizí transakce by se uvolnil dřív, než se zápis potvrdí.
+     * @param callable(): void $operace
+     */
+    public function atomickyProOblast(callable $operace, int $limit = 1): void {
+        $zamek = 'userdb-ipv6-oblasti-' . $this->connection->fetchField('SELECT DATABASE()');
+        if ($this->connection->fetchField('SELECT GET_LOCK(?, ?)', $zamek, $limit) !== 1) {
+            throw new \DomainException('Prefixy oblastí právě ukládá někdo jiný. Odešlete formulář znovu.');
+        }
+        try {
+            $this->atomicky($operace);
+        } finally {
+            $this->connection->query('DO RELEASE_LOCK(?)', $zamek);
+        }
     }
 
     /** @template T

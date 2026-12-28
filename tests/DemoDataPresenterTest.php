@@ -61,6 +61,13 @@ final class DemoDataPresenterTest extends TestCase
         Assert::same('2001:db8:b00::/40', $this->database->table('IPv6Prefix')->where('Oblast_id', -20)->fetchField('prefix'));
         Assert::contains('value="2001:db8:b00::/40"', $this->page('Ipv6', 'oblast', -20));
         Assert::contains('2001:db8:900::/40', $this->page('Ap', 'list', 200));
+        Assert::contains('2001:db8:c80::/44', $this->page('Ap', 'list', 200));
+        Assert::contains('2001:db8:c00::/44', $this->page('Ap', 'list', 204));
+        Assert::contains('0 / 16', $this->page('Ap', 'list', 204));
+        Assert::contains('value="2001:db8:c10::/44"', $this->presenters->ui(20002, 'Ipv6', ['action' => 'oblast', 'id' => 206])->html);
+        Assert::contains('2001:db8:c13::/48', $this->page('Ap', 'show', 219));
+        Assert::contains('1 / 16', $this->page('Ipv6', 'prehled', 38002));
+        Assert::contains('dělený na /44, 3 / 16', $this->presenters->ui(20002, 'Ipv6', ['action' => 'plan'])->html);
         Assert::contains('žádný IPv6 prefix', $this->page('Ap', 'list', 205));
         Assert::contains('žádný IPv6 subnet', $this->page('Ap', 'show', 218));
         Assert::contains('žádný IPv6 prefix', $this->page('Uzivatel', 'show', 20063));

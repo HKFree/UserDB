@@ -451,6 +451,147 @@ final class IPv6PresenterTest extends DatabaseTestCase
         Assert::same(1, $this->database->table('IPv6Prefix')->count('*'));
     }
 
+    public function testObsazenyZamekOblasti(): void {
+        $druhe = TestEnvironment::container()->getByType(\Nette\Database\Explorer::class);
+        $zamek = 'userdb-ipv6-oblasti-' . $druhe->fetchField('SELECT DATABASE()');
+        Assert::same(1, $druhe->fetchField('SELECT GET_LOCK(?, 0)', $zamek));
+        try {
+            $vysledek = $this->odesli('oblast', [$this->radek('2001:db8:900::/40')]);
+            $this->chyba($vysledek, 'Prefixy oblastí právě ukládá někdo jiný. Odešlete formulář znovu.');
+            Assert::same(0, $this->database->table('IPv6Prefix')->count('*'));
+        } finally {
+            $druhe->query('DO RELEASE_LOCK(?)', $zamek);
+        }
+    }
+
+    public function testDelkaOblasti(): void {
+        $this->chyba($this->odesli('oblast', [$this->radek(" 2001:db8:900::/42\t")]), '2001:db8:900::/42: Zadejte IPv6 prefix s délkou /40 nebo /44.');
+        Assert::same(0, $this->database->table('IPv6Prefix')->count('*'));
+    }
+
+    public function testFormularOblasti(): void {
+        $this->sit();
+        $html = $this->stranka('Ipv6', 'oblast', $this->oblast->id);
+        Assert::contains('IPv6 prefix /40 nebo /44', $html);
+        Assert::contains('Zadejte adresu sítě s délkou /40 nebo /44. Prefix, ve kterém už jsou subnety AP, nejde odebrat ani změnit; jeho popis upravit lze.', $html);
+        Assert::contains('<th>Prefix</th>', $this->stranka('Ap', 'list', $this->oblast->id));
+    }
+
+    public function testOblasti44(): void {
+        $this->fixtures->role($this->spravce->id, 'VV');
+        foreach (['c00' => $this->oblast, 'c10' => $this->jineAp->Oblast] as $cast => $oblast) {
+            $this->oblast = $oblast;
+            Assert::same(303, $this->odesli('oblast', [$this->radek(" 2001:0DB8:0$cast::/44\t", 'Dílek')])->status);
+            $html = $this->stranka('Ap', 'list', $oblast->id, $this->cizi->id);
+            Assert::contains("2001:db8:$cast::/44", $html);
+            Assert::contains('Dílek', $html);
+            Assert::contains('0 / 16', $html);
+            Assert::contains('/ipv6/blok?prefix=2001:db8:c00::/40', rawurldecode($html));
+        }
+    }
+
+    public function testUvnitrCiziho40(): void {
+        $oblast = $this->jineAp->Oblast;
+        $this->pridej('2001:db8:900::/40', $oblast);
+        $this->chyba($this->odesli('oblast', [$this->radek('2001:db8:910::/44')]), "leží v prefixu 2001:db8:900::/40 oblasti $oblast->jmeno");
+        Assert::same(1, $this->database->table('IPv6Prefix')->count('*'));
+    }
+
+    public function testNadCizim44(): void {
+        $oblast = $this->jineAp->Oblast;
+        $this->pridej('2001:db8:c10::/44', $oblast);
+        $this->chyba($this->odesli('oblast', [$this->radek('2001:db8:c00::/40')]), "překrývá prefix 2001:db8:c10::/44 oblasti $oblast->jmeno");
+        Assert::same(1, $this->database->table('IPv6Prefix')->count('*'));
+    }
+
+    public function testPrekryvRadku(): void {
+        $radky = [$this->radek('2001:db8:c00::/40'), $this->radek('2001:db8:c10::/44')];
+        foreach ([$radky, array_reverse($radky)] as $poradi) {
+            $this->chyba($this->odesli('oblast', $poradi), 'řádky se překrývají');
+        }
+        Assert::same(0, $this->database->table('IPv6Prefix')->count('*'));
+    }
+
+    public function testVyslednyStavOblasti(): void {
+        $sit = $this->sit();
+        $dilek = $this->radek('2001:db8:910::/44');
+        $this->chyba($this->odesli('oblast', [$this->radek($sit->prefix, '', $sit->id), $dilek]), 'řádky se překrývají');
+        Assert::same(303, $this->odesli('oblast', [$dilek, $this->radek('2001:db8:920::/44')])->status);
+        Assert::same(
+            ['2001:db8:910::/44', '2001:db8:920::/44'],
+            $this->database->table('IPv6Prefix')->order('prefix')->fetchPairs(null, 'prefix'),
+        );
+        Assert::same(303, $this->odesli('oblast', [$this->radek($sit->prefix)])->status);
+        Assert::same([$sit->prefix], $this->database->table('IPv6Prefix')->fetchPairs(null, 'prefix'));
+    }
+
+    public function testObsazenyPrefix44(): void {
+        $sit = $this->pridej('2001:db8:c10::/44', $this->oblast);
+        $this->pridej('2001:db8:c1f::/48', $this->ap);
+        foreach ([[], [$this->radek('2001:db8:c20::/44', '', $sit->id)]] as $radky) {
+            $this->chyba($this->odesli('oblast', $radky), $this->ap->jmeno);
+        }
+        Assert::same(303, $this->odesli('oblast', [$this->radek($sit->prefix, 'Změna', $sit->id)])->status);
+        Assert::same('Změna', $this->requireRow($this->database->table('IPv6Prefix')->get($sit->id))->popis);
+    }
+
+    public function testNerozdeliObsazeny40(): void {
+        $this->subnet();
+        $this->chyba($this->odesli('oblast', [$this->radek('2001:db8:910::/44')]), $this->ap->jmeno);
+        Assert::same('2001:db8:900::/40', $this->database->table('IPv6Prefix')->where('Oblast_id', $this->oblast->id)->fetchField('prefix'));
+    }
+
+    public function testSubnetV44(): void {
+        $this->pridej('2001:db8:c10::/44', $this->oblast);
+        $this->pridej('2001:db8:c20::/44', $this->jineAp->Oblast);
+        $this->chyba($this->odesli('ap', [$this->radek('2001:db8:c23::/48')]), '2001:db8:c10::/44');
+        Assert::same(303, $this->odesli('ap', [$this->radek('2001:db8:c13::/48')])->status);
+        Assert::same(['2001:db8:c13::/48'], $this->database->table('IPv6Prefix')->where('Ap_id', $this->ap->id)->fetchPairs(null, 'prefix'));
+    }
+
+    public function testNavrhZ44(): void {
+        $sit = $this->pridej('2001:db8:c10::/44', $this->oblast);
+        $this->pridej('2001:db8:c10::/48', $this->ap);
+        $this->dvaNavrhy('ap', '2001:db8:c11::/48', '2001:db8:c12::/48');
+        for ($i = 1; $i <= 15; $i++) {
+            $this->pridej('2001:db8:c1' . dechex($i) . '::/48', $this->ap);
+        }
+        $this->chyba($this->odesli('ap', ['volny' => '1'], false), 'Žádný další volný blok');
+        Assert::contains('Žádný volný blok nezbývá.', $this->stranka('Ipv6', 'prehled', $sit->id));
+    }
+
+    public function testPrehled44(): void {
+        $sit = $this->pridej('2001:db8:c10::/44', $this->oblast);
+        $this->pridej('2001:db8:c13::/48', $this->ap);
+        $html = $this->stranka('Ipv6', 'prehled', $sit->id, $this->cizi->id);
+        Assert::count(16, DomQuery::fromHtml($html)->find('.ipv6-table tbody tr'));
+        Assert::same(15, substr_count($html, '>volný<'));
+        Assert::same(1, substr_count($html, '>obsazený<'));
+        foreach ([$this->ap->jmeno, '1 / 16', 'Volných bloků <strong>15', '2001:db8:c1f::/48', '/ipv6/blok?prefix=2001:db8:c00::/40'] as $text) {
+            Assert::contains($text, rawurldecode($html));
+        }
+        Assert::contains('1 / 16', $this->stranka('Ap', 'list', $this->oblast->id));
+    }
+
+    public function testHledatOblast44(): void {
+        $sit = $this->pridej('2001:db8:c10::/44', $this->oblast);
+        $this->pridej('2001:db8:c13::/48', $this->ap);
+        $vysledek = $this->hledat('2001:db8:c12::1');
+        Assert::contains('/ipv6/prehled/' . $sit->id, (string) $vysledek->redirectUrl);
+        Assert::same(["Adresa není přidělená členovi ani žádnému AP. Spadá do prefixu oblasti $sit->prefix."], $vysledek->flashes);
+        Assert::same(["Hledaný výraz je prefix oblasti $sit->prefix."], $this->hledat('2001:0DB8:0C10::/44')->flashes);
+        Assert::same(["Hledaný výraz spadá do prefixu oblasti $sit->prefix."], $this->hledat('2001:db8:c10::/45')->flashes);
+        Assert::contains('/ap/show/' . $this->ap->id, (string) $this->hledat('2001:db8:c13::1')->redirectUrl);
+    }
+
+    public function testNavigacePlanu(): void {
+        $sit = $this->sit();
+        foreach ([$this->stranka('Ap', 'list', $this->oblast->id), $this->stranka('Ipv6', 'prehled', $sit->id)] as $html) {
+            Assert::count(1, DomQuery::fromHtml($html)->find('#obsah a[href$="/ipv6/plan"]'));
+            Assert::notContains('/ipv6/blok?', $html);
+        }
+    }
+
     public function testKolizeOblasti(): void {
         $this->pridej('2001:db8:900::/40', $this->jineAp->Oblast);
         $this->chyba($this->odesli('oblast', [$this->radek('2001:db8:900::/40')]), $this->jineAp->Oblast->jmeno);
@@ -493,7 +634,7 @@ final class IPv6PresenterTest extends DatabaseTestCase
 
     public function testMimoOblast(): void {
         $radky = [$this->radek('2001:db8:a00::/48')];
-        $this->chyba($this->odesli('ap', $radky), 'nejdřív');
+        $this->chyba($this->odesli('ap', $radky), 'U této oblasti nejdřív zapište IPv6 prefix /40 nebo /44.');
         $this->sit();
         $this->chyba($this->odesli('ap', $radky), '2001:db8:900::/40');
         $this->chyba($this->odesli('ap', [$this->radek('2001:db8:910::/44')]), '/48');

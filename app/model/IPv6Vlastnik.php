@@ -10,11 +10,12 @@ enum IPv6Vlastnik: string
     case Ap = 'Ap';
     case Clen = 'Uzivatel';
 
-    public function delka(): int {
+    /** @return non-empty-list<int> */
+    public function delky(): array {
         return match ($this) {
-            self::Oblast => 40,
-            self::Ap => 48,
-            self::Clen => 56,
+            self::Oblast => [40, 44],
+            self::Ap => [48],
+            self::Clen => [56],
         };
     }
 

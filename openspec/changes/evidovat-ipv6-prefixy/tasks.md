@@ -50,3 +50,21 @@ U každého úkolu nejdřív test, který bez změny selže.
 - [x] 8.4 Ověřit oprávnění k cílové oblasti pro „Přesun AP do cizí oblasti se subnetem“.
 - [x] 8.5 Dohledat člena pro „Adresa s délkou a hostitelskou částí“ a zachovat textové hledání ostatních výrazů.
 - [x] 8.6 Pokrýt „Hledání samotného subnetu AP“ a hlášky na hranicích délek prefixů AP a oblasti.
+
+## 9. Dělení prefixů oblastí po proklikání
+
+- [x] 9.1 Povolit oblasti délky /40 a /44 a zachovat /48 pro AP a /56 pro člena.
+- [x] 9.2 Odvodit počet podřízených bloků pro přehled, obsazenost a návrh.
+- [x] 9.3 Odmítnout překryvy mezi oblastmi i ve výsledných řádcích formuláře.
+- [x] 9.4 Zamknout ukládání oblastí před transakcí, ověřit dvěma spojeními čekání a uvolnění zámku.
+- [x] 9.5 Zachovat ochranu obsazeného prefixu včetně zákazu rozdělení.
+- [x] 9.6 Ověřit oba možné rodiče subnetu a příslušnost k oblasti AP.
+- [x] 9.7 Doplnit hledání /44 a rozlišit přesnou shodu od adresy uvnitř prefixu.
+- [x] 9.8 Upravit popisek, nápovědu, záhlaví a hlášky oblastí.
+- [x] 9.9 Zobrazit adresní plán, souhrn, pruhy a nejbližší volný /40 bez dotazů po řádcích.
+- [x] 9.10 Zobrazit rozdělení na 16 dílků, celý a volný blok, neplatný odmítnout s 404.
+- [x] 9.11 Propojit Nástroje, oblast, plán, rozdělení a přehled bloků.
+- [x] 9.12 Ověřit světlý a tmavý vzhled při 1280 a 375 px, klávesnici a verze stylů.
+- [x] 9.13 Přidat novou demo migraci, ověřit ji včetně původních stavů a doplnit katalog.
+- [x] 9.14 Aktualizovat návrh řešení a Novinky.
+- [x] 9.15 Projít v Playwrightu plán, rozdělení a 16 řádků přehledu, zkontrolovat šířku obou stránek.

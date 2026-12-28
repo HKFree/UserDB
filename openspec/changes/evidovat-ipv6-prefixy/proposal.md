@@ -6,10 +6,11 @@ UserDB eviduje jen IPv4. Správce dnes nezjistí, které IPv6 rozsahy patří ob
 
 ## What Changes
 
-- Nová ruční evidence IPv6 ve třech pevných úrovních podle [adresního plánu HKFree](https://wiki.hkfree.org/IPv6#Adresn.C3.AD_pl.C3.A1n): prefix oblasti `/40`, subnet AP `/48` uvnitř prefixu své oblasti, prefix člena `/56` uvnitř subnetu kteréhokoli AP.
+- Nová ruční evidence IPv6 ve třech pevných úrovních podle [adresního plánu HKFree](https://wiki.hkfree.org/IPv6#Adresn.C3.AD_pl.C3.A1n): prefix oblasti `/40` nebo `/44` (správci si přidělený `/40` v praxi dělí na `/44` pro více oblastí), subnet AP `/48` uvnitř prefixu své oblasti, prefix člena `/56` uvnitř subnetu kteréhokoli AP. Prefixy oblastí se nesmějí překrývat.
+- Adresní plán: tabulka bloků `/40` s rozlišením celých a dělených na `/44` a stránka s rozdělením jednoho `/40` na 16 dílků.
 - Server zápis ořízne, ověří a uloží ve zkráceném tvaru. Odmítne jinou délku, adresu, která není adresou sítě, rozsah mimo povolené rozsahy z konfigurace, duplicitu a prefix bez nadřazeného záznamu.
 - Obsazený prefix oblasti ani subnet AP nejde odebrat ani změnit.
-- Přehled bloků ukáže u prefixu oblasti i u subnetu AP všech 256 podřízených bloků, kdo je drží, a nejbližší volný. Formulář člena a AP umí volný blok rovnou doplnit.
+- Přehled bloků ukáže u prefixu oblasti i u subnetu AP podřízené bloky (256, u prefixu `/44` 16), kdo je drží, a nejbližší volný. Formulář člena a AP umí volný blok rovnou doplnit.
 - Horní hledání najde podle IPv6 adresy nebo prefixu člena, AP nebo oblast, případně řekne, že adresa v evidenci není.
 - Změny se zapisují do historie AP a člena. Přidělení IPv6 nerozšiřuje okruh správců člena.
 - Demo data pro všechny stavy a položka na stránce Novinky.

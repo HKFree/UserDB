@@ -17,11 +17,12 @@ Motivaci a rozsah popisuje `proposal.md`, chování `specs/evidence-ipv6/spec.md
 
 - Jedna pravidla pro všechny tři úrovně na jednom místě, formuláře a hledání je jen volají.
 - Kolizi zachytí databáze, i když dva správci ukládají současně.
-- Přehled 256 bloků bez průchodu celé tabulky.
+- Přehled 16 nebo 256 bloků bez průchodu celé tabulky.
+- Adresní plán s celými i dělenými bloky a rozdělení jednoho bloku na dílky.
 
 **Non-Goals:**
 
-- Obecné délky prefixů a obecný strom CIDR. Pevné délky `/40`, `/48`, `/56` jsou rozhodnutí zadavatele.
+- Obecné délky prefixů a obecný strom CIDR. Oblast má `/40` nebo `/44`, AP má `/48` a člen `/56`. Správci tak mohou jeden `/40` rozdělit mezi více oblastí.
 - Zobrazení historie změn u oblasti. Změny se zapisují, stránka je zatím neukazuje.
 - Rezervace bloku pro něco jiného než AP nebo člena.
 
@@ -37,17 +38,17 @@ Proč ne tři tabulky: unikátní index nad jedním sloupcem hlídá kolize na v
 
 ### Text ve zkráceném tvaru místo binární adresy
 
-Díky pevným délkám jsou všechny dotazy přesná shoda nad unikátním indexem:
+Pevné délky dovolují u těchto dotazů přesnou shodu nad unikátním indexem.
 
-- nadřazený záznam: z `/56` spočítej text jeho `/48`, z `/48` text jeho `/40`;
-- podřízené bloky: 256 spočítaných textů do `IN (...)`;
-- hledání adresy: tři texty (`/56`, `/48`, `/40`) do `IN (...)`, vyhrává nejdelší.
+- Při zápisu se rodič čte s `LOCK IN SHARE MODE`. Pro `/56` je to `/48`. Pro `/48` se hledají obě možnosti `/40` a `/44` a kontroluje se oblast AP.
+- Pod `/40` je 256 subnetů `/48`, pod `/44` jich je 16 a pod `/48` je 256 prefixů `/56`. Stejný seznam v `IN (...)` slouží přehledu, návrhu volného bloku i kontrole před odebráním.
+- Hledání zkouší `/56`, `/48`, `/44` a `/40` nejvýše do délky dotazu. Vyhrává nejdelší shoda. Přesná shoda s prefixem oblasti se pozná podle normalizovaného zápisu.
 
 Zkrácený tvar dává `inet_ntop(inet_pton(...))`, který je jednoznačný. Binární sloupec s rozsahovým dotazem by byl potřeba až pro volné délky; tehdy ho doplní migrace.
 
 ### Hodnotový objekt pro prefix, služba pro pravidla
 
-- Neměnný objekt (pracovně `App\Model\IPv6Rozsah`): rozbor zápisu, zkrácený tvar, délka, test adresy sítě s nabídkou správné adresy, `obsahuje()`, nadřazený rozsah dané délky, 256 podřízených rozsahů. Bez databáze, testovaný samostatně. Maska se počítá nad bajty z `inet_pton`, ne nad čísly.
+- Neměnný objekt (pracovně `App\Model\IPv6Rozsah`): rozbor zápisu, zkrácený tvar, délka, test adresy sítě s nabídkou správné adresy, `obsahuje()`, nadřazený rozsah dané délky, 16 nebo 256 podřízených rozsahů. Bez databáze, testovaný samostatně. Maska se počítá nad bajty z `inet_pton`, ne nad čísly.
 - Rozbor odmítne vše kromě `adresa/délka` s jedním lomítkem: adresu se zónou (`%`), délku s úvodní nulou, znaménkem nebo mimo `0` až `128`. Přijme i zápis s vloženou IPv4 (`::ffff:192.0.2.1`), protože ho `inet_pton` zná; povolené rozsahy ho stejně vyřadí.
 - Model `App\Model\IPv6Prefix` nad tabulkou a jedna služba s pravidly (délka úrovně, povolené rozsahy, nadřazený záznam, duplicita v databázi i ve formuláři, obsazenost, nejbližší volný blok). Vrací české chybové hlášky; presentery je jen předají formuláři.
 - Jména tříd a metod dolaď podle okolního kódu. Model i službu zaregistruj v `config.neon`.
@@ -68,11 +69,23 @@ Parametr `ipv6PovoleneRozsahy` (seznam CIDR): v `config.neon` `2a01:168::/29`, v
 ### Stránky
 
 - Nový presenter (pracovně `Ipv6Presenter`): `oblast/<id>` s formulářem prefixů oblasti a `prehled/<id>` s přehledem bloků pro záznam oblasti nebo AP. Stránka oblasti (`Ap:list`) dostane oddíl s prefixy a odkazy na obě akce.
-- Přehled je jedna šablona pro obě úrovně: tabulka 256 řádků (blok, stav, držitel, popis) ve vlastním posuvném rámu, nahoře souhrn obsazenosti a nejbližší volný blok s tlačítkem pro kopírování (stávající mechanismus kopírování hodnot v `main.js`). Stav je text, barva jen doplňuje.
+- Přehled je jedna šablona pro obě úrovně: tabulka 16 řádků pro `/44` nebo 256 pro `/40` a `/48` (blok, stav, držitel, popis) ve vlastním posuvném rámu, nahoře souhrn obsazenosti a nejbližší volný blok s tlačítkem pro kopírování (stávající mechanismus kopírování hodnot v `main.js`). Stav je text, barva jen doplňuje.
 - Formuláře AP a člena dostanou další `addDynamic` kontejner s tlačítky Přidat, Odstranit a „Přidat volný“. Tlačítko návrhu má rozsah validace `[]` a AP čte z pole formuláře (`getValue()`), ne z `getValues()`.
 - Hledání: větev pro IPv6 na začátku `searchFormSucceeded()`, která rozhodne jen tehdy, když jde o platnou IPv6 adresu nebo prefix. Člena ukáže stejnou cestou jako dnešní přesná shoda IPv4 (seznam účastníků s jedním výsledkem), AP přesměruje na `Ap:show`, oblast na přehled jejího prefixu. Adresu s délkou a hostitelskou částí hledá jako `/128`. U přesné shody pojmenuje subnet nebo prefix oblasti. Nepřidělení členovi hlásí od `/56`, nepřidělení AP od `/48`. Našeptávač hledání se nemění.
 
-### Kolize při souběhu
+### Adresní plán a rozdělení bloku
+
+Obě stránky vidí každý přihlášený. Z oblasti a z přehledu bloků se dostane na plán, u `/44` také přímo na rozdělení jeho `/40`.
+
+- `Ipv6:plan` načte prefixy oblastí, názvy oblastí a subnety AP jedním dotazem v pořadí podle `INET6_ATON`. PHP započte každý subnet oběma možným rodičům a zobrazí jen evidované příděly. Celý blok má souvislý pruh. Dělený má 16 dílků, text s počtem obsazených a odsazené řádky přidělených `/44`.
+- Souhrn počítá bloky `/40` ze sjednocení povolených rozsahů o délce nejvýše 40. Prvních pět bajtů adresy určuje číslo bloku. Pro nejbližší volný stačí od začátku intervalu přeskakovat obsazená čísla.
+- `Ipv6:blok` přijímá v parametru `prefix` síť `/40` z povoleného rozsahu, jinak vrací 404. U celého bloku odkáže na jeho přehled. Jinak ukáže vždy 16 karet od 0 do f ve čtyřech sloupcích, na telefonu ve dvou. Obsazený dílek vede na oblast a přehled. Volné prefixy včetně nejbližšího lze zkopírovat.
+
+### Překryvy a souběh
+
+U `/44` se kontroluje přesná shoda nadřazeného `/40`, u `/40` všech 16 podřízených `/44` přes `IN`. Pro vlastní oblast rozhodují výsledné řádky formuláře, takže prázdný blok lze nahradit dílky v jediném uložení. Jakmile v něm leží subnet AP, změna, rozdělení i odebrání jsou zakázané. Popis upravit lze.
+
+Unikátní index nerozpozná překryv různých délek. Proto se před zahájením transakce oblasti získá přes `GET_LOCK` společný zámek pro danou databázi. Po potvrzení nebo vrácení transakce se v `finally` uvolní přes `RELEASE_LOCK`. Po sekundě marného čekání se formulář vrátí s výzvou k opakování bez jediného zápisu.
 
 Uložení duplicitního prefixu skončí výjimkou unikátního indexu. Presenter ji převede na stejnou chybu formuláře jako běžnou kolizi, bez chyby 500.
 

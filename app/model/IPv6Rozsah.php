@@ -9,11 +9,11 @@ final readonly class IPv6Rozsah implements \Stringable
     private string $adresa;
     public int $delka;
 
-    public function __construct(string $zapis, ?int $pozadovanaDelka = null) {
+    public function __construct(string $zapis, int ...$delky) {
         $zapis = trim($zapis);
         [$this->adresa, $this->delka] = self::rozloz($zapis);
-        if ($pozadovanaDelka !== null && $this->delka !== $pozadovanaDelka) {
-            throw new \DomainException("$zapis: Zadejte IPv6 prefix s délkou /$pozadovanaDelka.");
+        if ($delky !== [] && in_array($this->delka, $delky, true) === false) {
+            throw new \DomainException("$zapis: Zadejte IPv6 prefix s délkou /" . implode(' nebo /', $delky) . '.');
         }
         if ($this->sit($this->delka) !== $this->adresa) {
             throw new \DomainException('Nejde o adresu sítě. Zadejte ' . $this->nadrazeny($this->delka) . '.');
@@ -71,16 +71,44 @@ final readonly class IPv6Rozsah implements \Stringable
         return new self(inet_ntop($this->sit($delka)) . '/' . $delka);
     }
 
+    /** Prvních pět bajtů stačí k řazení a počítání celých bloků /40. */
+    public function cisloBloku40(): int {
+        return (int) hexdec(bin2hex(substr($this->adresa, 0, 5)));
+    }
+
+    public static function zapisBloku40(int $cislo): string {
+        return inet_ntop(substr(pack('J', $cislo), 3) . str_repeat("\0", 11)) . '/40';
+    }
+
     /** @return list<string> */
     public function bloky(): array {
-        if ($this->delka !== 40 && $this->delka !== 48) {
-            throw new \LogicException('Bloky mají jen prefixy oblastí a subnety AP.');
+        return $this->rozdel(match ($this->delka) {
+            40, 44 => 48,
+            48 => 56,
+            default => throw new \LogicException('Bloky mají jen prefixy oblastí a subnety AP.'),
+        });
+    }
+
+    /** @return list<string> */
+    public function dilky(): array {
+        if ($this->delka !== 40) {
+            throw new \LogicException('Na dílky /44 lze rozdělit jen blok /40.');
         }
+        return $this->rozdel(44);
+    }
+
+    /** Přidané čtyři nebo osm bitů vždy leží v jediném bajtu.
+     * @return list<string>
+     */
+    private function rozdel(int $delka): array {
         $adresa = $this->adresa;
+        $bajt = intdiv($this->delka, 8);
+        $posun = (8 - $delka % 8) % 8;
+        $pocet = 1 << ($delka - $this->delka);
         $bloky = [];
-        for ($i = 0; $i < 256; $i++) {
-            $adresa[intdiv($this->delka, 8)] = chr($i);
-            $bloky[] = inet_ntop($adresa) . '/' . ($this->delka + 8);
+        for ($i = 0; $i < $pocet; $i++) {
+            $adresa[$bajt] = chr(ord($this->adresa[$bajt]) | ($i << $posun));
+            $bloky[] = inet_ntop($adresa) . '/' . $delka;
         }
         return $bloky;
     }
