@@ -3824,3 +3824,58 @@ details.kn-zprava[open] .fa-chevron-right { transform: rotate(90deg); }
         color: inherit;
     }
 }
+
+.ipv6-table {
+    min-width: 560px;
+}
+
+.ipv6-table td {
+    overflow-wrap: anywhere;
+}
+
+.ipv6-prefix {
+    font-family: Menlo, Consolas, monospace;
+    overflow-wrap: anywhere;
+}
+
+.ipv6-table .ipv6-prefix {
+    white-space: nowrap;
+}
+
+.ipv6-free {
+    color: var(--udb-text-2f752f);
+}
+
+.ipv6-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 600px;
+    max-width: 100%;
+    margin: 15px 0;
+}
+
+.ipv6-actions .ip-subnet-form-add {
+    flex: 1 1 145px;
+    min-width: 0;
+    margin: 0;
+}
+
+.ipv6-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.ipv6-row > div {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.ipv6-row input[type="text"] {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}

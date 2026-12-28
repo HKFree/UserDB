@@ -1,4 +1,5 @@
 parameters:
+    ipv6PovoleneRozsahy!: ['2001:db8::/32']
     igw1IpCheckerUrl: 'http://127.0.0.1:0/'
     igw2IpCheckerUrl: 'http://127.0.0.1:0/'
     sojkaPingerURL: 'http://127.0.0.1:0/'

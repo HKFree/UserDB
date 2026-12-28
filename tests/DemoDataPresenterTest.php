@@ -49,11 +49,48 @@ final class DemoDataPresenterTest extends TestCase
         $this->assertUnusableSenders();
         $this->assertSkippedRegistrationRecipients();
         $this->assertNetworkPages();
+        $this->assertIpv6();
         $this->assertAdministration();
         $this->assertActiveMembersGraph();
         $this->assertVolume();
         Assert::same([], $container->getByType(RecordingMailer::class)->messages);
         Assert::same([], $container->getByType(RecordingMexSmsSender::class)->calls);
+    }
+
+    private function assertIpv6(): void {
+        Assert::same('2001:db8:b00::/40', $this->database->table('IPv6Prefix')->where('Oblast_id', -20)->fetchField('prefix'));
+        Assert::contains('value="2001:db8:b00::/40"', $this->page('Ipv6', 'oblast', -20));
+        Assert::contains('2001:db8:900::/40', $this->page('Ap', 'list', 200));
+        Assert::contains('žádný IPv6 prefix', $this->page('Ap', 'list', 205));
+        Assert::contains('žádný IPv6 subnet', $this->page('Ap', 'show', 218));
+        Assert::contains('žádný IPv6 prefix', $this->page('Uzivatel', 'show', 20063));
+        Assert::same(2, $this->database->table('IPv6Prefix')->where('Ap_id', 200)->count('*'));
+        Assert::same(2, $this->database->table('IPv6Prefix')->where('Uzivatel_id', 20002)->count('*'));
+        // ZSO spravuje členy na dvou cizích AP díky jejich IPv4 adresám.
+        $this->database->beginTransaction();
+        try {
+            foreach ([20062, 20064] as $index => $id) {
+                $this->database->table('IPv6Prefix')->insert([
+                    'Uzivatel_id' => $id, 'prefix' => '2001:db8:911:' . ($index + 1) . '00::/56', 'popis' => "Poznámka $id",
+                ]);
+            }
+            $html = $this->presenters->ui(20004, 'Ipv6', ['action' => 'prehled', 'id' => 37604])->html;
+            foreach ([20062, 20064] as $id) {
+                Assert::contains('/uzivatel/show/' . $id . '"', $html);
+                Assert::contains("Poznámka $id", $html);
+            }
+        } finally {
+            $this->database->rollBack();
+        }
+        foreach ([37603 => 3, 37604 => 0, 37605 => 256] as $id => $pocet) {
+            $html = $this->presenters->ui(20002, 'Ipv6', ['action' => 'prehled', 'id' => $id])->html;
+            Assert::same($pocet, substr_count($html, '>obsazený<'));
+            Assert::same(256 - $pocet, substr_count($html, '>volný<'));
+            if ($id === 37603) {
+                Assert::contains('20021 · ', $html);
+                Assert::notContains('/uzivatel/show/20021"', $html);
+            }
+        }
     }
 
     private function assertContractHistory(): void {

@@ -130,6 +130,23 @@ Historii smluv prohlédni jako Tester (1) nebo správce oblasti (20012). Člen 2
 auditních záznamů pro prázdný stav historie. Podepsaná smlouva 200003 dál nemá skutečný PDF soubor;
 tyto scénáře nevyžadují volání Digisignu.
 
+## IPv6
+
+| Stav | Kde ho najdeš |
+|---|---|
+| Oblast bez prefixu, AP bez subnetu | Oblast 205, AP 218. Tlačítko Přidat volný /48 vysvětlí, že chybí prefix oblasti. |
+| Prefix oblasti | Oblast 200 má `2001:db8:900::/40`. Přehled `/ipv6/prehled/37601` ukáže oba subnety AP 200. |
+| Záporné ID oblasti | Technická oblast -20 má `2001:db8:b00::/40`. Jako VV na `/ipv6/oblast/-20` uprav popis a po uložení znovu otevři formulář. |
+| Částečně obsazený subnet | Na AP 200 má `2001:db8:910::/48` tři příděly. V `/ipv6/prehled/37603` je první blok označený pro zařízení AP. |
+| Prázdný subnet | Druhý subnet AP 200 je `2001:db8:911::/48`. Přehled `/ipv6/prehled/37604` má 256 volných bloků. |
+| Plný subnet | Oblast 201, AP 201, `2001:db8:a10::/48`, přehled `/ipv6/prehled/37605`. Členové 20030 až 20037 mají každý 32 prefixů včetně přídělu prvního bloku u 20030. |
+| Člen se dvěma prefixy | Člen 20002 na AP 200 má `2001:db8:910:100::/56` a `2001:db8:910:200::/56`. |
+| Cizí člen | Člen 20021 z AP 201 má `2001:db8:910:300::/56` z AP 200. SO 20002 vidí v přehledu jeho ID a přezdívku bez odkazu a bez poznámky. |
+| Člen bez prefixu | Jako SO 20002 otevři `/uzivatel/edit/20063`. Přidat volný /56 nabídne `2001:db8:910:400::/56`. Zápis `2001:db8:910:180::/56` nabídne opravu adresy sítě. |
+
+V horním hledání zkus `2001:db8:910:1ab::1` (člen), `2001:db8:911::1` (AP),
+`2001:db8:920::1` (oblast) a `2001:db8:ffff::1` (mimo evidenci).
+
 ## Síť
 
 | Co chceš vidět | Oblast / AP / adresa | Stránka |

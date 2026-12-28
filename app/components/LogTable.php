@@ -9,7 +9,7 @@ use Nette\Database\Table\ActiveRow;
 
 /**
  * @property-read \Nette\Bridges\ApplicationLatte\Template $template
- * @phpstan-type ParsedColumn array{typ: 1|4, sloupec: string}|array{typ: 2, sloupec: string, ipId: numeric-string}|array{typ: 3, sloupec: string, pravoId: numeric-string}|array{typ: 5, sloupec: string, subnetId: numeric-string}|array{typ: 6, sloupec: string, smlouvaId: numeric-string}
+ * @phpstan-type ParsedColumn array{typ: 1|4, sloupec: string}|array{typ: 7, sloupec: string, ipv6Id: int}|array{typ: 2, sloupec: string, ipId: numeric-string}|array{typ: 3, sloupec: string, pravoId: numeric-string}|array{typ: 5, sloupec: string, subnetId: numeric-string}|array{typ: 6, sloupec: string, smlouvaId: numeric-string}
  */
 class LogTable extends UI\Control
 {
@@ -17,6 +17,8 @@ class LogTable extends UI\Control
     private Model\Subnet $subnet;
     private Model\IPAdresa $ipAdresa;
     private Model\Log $log;
+    /** @var array<int, string> */
+    private array $prefixyIpv6 = [];
 
     public const UZIVATEL = 1;
     public const IPADRESA = 2;
@@ -24,6 +26,7 @@ class LogTable extends UI\Control
     public const AP = 4;
     public const SUBNET = 5;
     public const SMLOUVA = 6;
+    public const IPV6 = 7;
 
     public const INSERT = "I";
     public const UPDATE = "U";
@@ -48,6 +51,9 @@ class LogTable extends UI\Control
      */
     private function parseSloupec(string $sloupec): array {
         $out = [];
+        if (preg_match('/^IPv6Prefix\[(\d+)\]\.(prefix|popis)$/', $sloupec, $matches) === 1) {
+            return ['typ' => self::IPV6, 'sloupec' => $matches[2], 'ipv6Id' => (int) $matches[1]];
+        }
         if (preg_match("/^uzivatel\.(.+)/i", $sloupec, $matches) === 1) {
             $out["typ"] = self::UZIVATEL;
             $out["sloupec"] = $matches[1];
@@ -113,6 +119,11 @@ class LogTable extends UI\Control
         $subnetZLogu = $this->log->getAdvancedzLogu(array_keys($subnetsKProhlednuti), 'subnet');
         // Bacha na poradi!
         return $subnetZDB + $subnetZLogu + $subnetsKProhlednuti;
+    }
+
+    /** @param array<int, ActiveRow> $prefixy */
+    public function nastavPrefixyIpv6(array $prefixy): void {
+        $this->prefixyIpv6 = array_column($prefixy, 'prefix', 'id');
     }
 
     private function tableGetHeader(): Html {
@@ -192,7 +203,18 @@ class LogTable extends UI\Control
                 continue;
             }
 
-            if ($rozparsovano["typ"] === self::UZIVATEL) {
+            if ($rozparsovano['typ'] === self::IPV6) {
+                $ap = $line->tabulka === 'Ap';
+                if ($rozparsovano['sloupec'] === 'popis') {
+                    $prefix = $this->prefixyIpv6[$rozparsovano['ipv6Id']] ?? null;
+                    $rozparsovano['sloupec'] = ($ap ? 'Popis IPv6 subnetu' : 'Poznámka k IPv6 prefixu')
+                        . ($prefix === null ? '' : ' ' . $prefix);
+                } else {
+                    $rozparsovano['sloupec'] = $ap ? 'IPv6 subnet' : 'IPv6 prefix';
+                }
+                $tr = $this->tableGetLineBegin($table, $line);
+                $this->tableGetLineEndSimple($tr, $line, $rozparsovano);
+            } elseif ($rozparsovano["typ"] === self::UZIVATEL) {
                 $tr = $this->tableGetLineBegin($table, $line);
                 $this->tableGetLineEndSimple($tr, $line, $rozparsovano);
             } elseif ($rozparsovano["typ"] === self::AP) {

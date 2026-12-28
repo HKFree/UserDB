@@ -5,6 +5,7 @@
 # http://nette.org/security-warning
 #
 parameters:
+	ipv6PovoleneRozsahy: ['2a01:168::/29']
 	novinkyAdresar: %appDir%/novinky
 	clenskyPrispevek: 290
 	cenaTelevize: 160
@@ -72,6 +73,9 @@ services:
 	ap: App\Model\AP
 	cc: App\Model\cc
 	subnet: App\Model\Subnet
+	- App\Model\IPv6Prefix
+	- App\Components\IPv6Formular
+	- App\Services\IPv6Sluzba(%ipv6PovoleneRozsahy%)
 	typZarizeni: App\Model\TypZarizeni
 	spravceOblasti: App\Model\SpravceOblasti
 	cestneClenstviUzivatele: App\Model\CestneClenstviUzivatele

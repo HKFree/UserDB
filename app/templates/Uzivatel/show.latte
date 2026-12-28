@@ -351,6 +351,28 @@
         </div>
         </section>
 
+        <section class="panel panel-default detail-panel">
+            <div class="panel-heading"><h4>IPv6 prefixy</h4></div>
+            <div class="panel-body">
+                {if $ipv6}
+                    <div class="table-scroll" role="region" aria-label="IPv6 prefixy člena" tabindex="0">
+                        <table class="table table-striped ipv6-table">
+                            <thead><tr><th>Prefix /56</th><th>AP subnetu</th><th n:if="$canViewOrEdit">Poznámka</th></tr></thead>
+                            <tbody>
+                            <tr n:foreach="$ipv6 as $prefix">
+                                <td class="ipv6-prefix">{$prefix->prefix}</td>
+                                <td>{$apIpv6[$subnetyIpv6[$prefix->id]]->Ap->jmeno ?? 'neznámé AP'}</td>
+                                <td n:if="$canViewOrEdit">{$prefix->popis}</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                {else}
+                    <p class="section-empty">Člen nemá přidělený žádný IPv6 prefix.</p>
+                {/if}
+            </div>
+        </section>
+
         {if $canViewOrEdit}
             {include 'komunikace.latte'}
         {/if}

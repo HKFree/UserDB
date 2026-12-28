@@ -250,6 +250,14 @@ class UzivatelPresenter extends BasePresenter
                 $this->template->money_dph = $stavUctuDph;
 
                 $this->template->u = $uzivatel;
+                $prefixy = $this->ipv6->vlastni(Model\IPv6Vlastnik::Clen, $uzivatel->id);
+                $subnety = [];
+                foreach ($prefixy as $prefix) {
+                    $subnety[$prefix->id] = (string) (new Model\IPv6Rozsah($prefix->prefix))->nadrazeny(48);
+                }
+                $this->template->ipv6 = $prefixy;
+                $this->template->subnetyIpv6 = $subnety;
+                $this->template->apIpv6 = $this->ipv6->podlePrefixu(array_values(array_unique($subnety)));
 
                 $ipAdresy = $uzivatel->related('IPAdresa.Uzivatel_id')->order('INET_ATON(ip_adresa)');
                 $this->template->ipCount = $ipAdresy->count();
@@ -277,6 +285,7 @@ class UzivatelPresenter extends BasePresenter
 
                 $this->template->canViewOrEdit = $this->smiUpravitUzivatele($uzivatel);
                 if ($this->template->canViewOrEdit) {
+                    $this['logTable']->nastavPrefixyIpv6($prefixy);
                     $zpravy = $this->historieKomunikace->proUcastnika((int) $uzivatel->id);
                     $stranky = (new Nette\Utils\Paginator())
                         ->setItemsPerPage(Model\HistorieKomunikace::NA_STRANKU)
@@ -424,6 +433,8 @@ class UzivatelPresenter extends BasePresenter
         $this->template->member = $uzivatel;
     }
 
+    private const CHYBA_IPV6_NOVEHO_CLENA = 'IPv6 prefix smí novému členovi přidělit jen správce jeho AP.';
+
     protected function createComponentUzivatelForm(): Form {
         $typClenstvi = [-1 => '-'] + $this->typClenstvi->getTypyClenstvi()->fetchPairs('id', 'text');
         $typPravniFormy = $this->typPravniFormyUzivatele->getTypyPravniFormyUzivatele()->fetchPairs('id', 'text');
@@ -445,7 +456,7 @@ class UzivatelPresenter extends BasePresenter
         if ($this->getHttpRequest()->isMethod('POST') === false) {
             $ipOtisk->setDefaultValue($this->presunIpSluzba->otiskIp((int) $this->getParameter('id')));
         }
-        $form->addSelect('Ap_id', 'Oblast - AP', $aps);
+        $vybraneAp = $form->addSelect('Ap_id', 'Oblast - AP', $aps);
         $pravniForma = $form->addSelect('TypPravniFormyUzivatele_id', 'Právní forma', $typPravniFormy)->addRule(Form::Filled, 'Vyberte typ právní formy');
         $form->addText('firma_nazev', 'Název firmy', 30)->addConditionOn($pravniForma, Form::Equal, Model\TypPravniFormyUzivatele::PRAVNICKA_OSOBA)->setRequired('Zadejte název firmy');
         $form->addText('firma_ico', 'IČO', 8)->addConditionOn($pravniForma, Form::Equal, Model\TypPravniFormyUzivatele::PRAVNICKA_OSOBA)->setRequired('Zadejte IČ');
@@ -497,6 +508,17 @@ class UzivatelPresenter extends BasePresenter
                 //\Tracy\Debugger::barDump($ip);
             });
 
+        $this->ipv6Formular->pridej($form, Model\IPv6Vlastnik::Clen, (int) $this->id, function (int $id) use ($form, $vybraneAp): void {
+            if ($id !== 0) {
+                $clen = $this->uzivatel->getUzivatel($id);
+                $this->vyzadujOpravneni($clen !== null && $this->smiUpravitUzivatele($clen));
+                return;
+            }
+            $post = $form->getHttpData();
+            if (is_array($post) && ($post['ipv6'] ?? []) !== [] && $this->smiUpravitClenyAp((int) $vybraneAp->getValue()) === false) {
+                $form->addError(self::CHYBA_IPV6_NOVEHO_CLENA);
+            }
+        });
         $form->addSubmit('save', 'Uložit')
             ->setHtmlAttribute('class', 'btn btn-success btn-white default btn-edit-save');
         $form->onSuccess[] = array($this, 'uzivatelFormSucceded');
@@ -537,6 +559,7 @@ class UzivatelPresenter extends BasePresenter
         $form->addGroup('Připojení', false)->add($form['TechnologiePripojeni_id'], $form['ZpusobPripojeni_id']);
         $form->addGroup('Poznámky', false)->add($form['poznamka'], $form['gpg']);
         $form->addGroup('IP adresy', false)->add($form['ipsubnet'], $form['iprange'])->setOption('dynamicContainer', 'ip');
+        $form->addGroup('IPv6 prefixy', false)->setOption('dynamicContainer', 'ipv6');
 
         return $form;
     }
@@ -683,26 +706,41 @@ class UzivatelPresenter extends BasePresenter
                 if ($odeslanaId !== []) {
                     throw new \DomainException('Nový účastník nemůže převzít existující IP přes běžnou editaci.');
                 }
-                $cil = $this->ulozUzivatele($values, null);
+                try {
+                    $cil = $this->ipv6->atomicky(fn (): array => $this->ulozUzivatele($values, null));
+                } catch (Nette\Database\UniqueConstraintViolationException) {
+                    $form->addError('Člena se nepodařilo založit, protože se ve stejnou chvíli ukládal jiný. Odešlete formulář znovu.');
+                    return;
+                }
             }
         } catch (\DomainException $e) {
             $form->addError($e->getMessage());
             return;
         }
-        if ($cil['poslatRegistraciSpolku']) {
-            $this->sendSpolekRegistrationEmail($cil['id']);
+        if ($cil['odeslat'] !== null) {
+            $cil['odeslat']($cil['id']);
         }
         $this->redirect($cil['stranka'], ['id' => $cil['id']]);
     }
 
     /**
      * @param ArrayHash<mixed>&object{ip: ArrayHash<ArrayHash<mixed>>} $values
-     * @return array{stranka: string, id: int, poslatRegistraciSpolku: bool}
+     * @return array{stranka: string, id: int, odeslat: (\Closure(int): void)|null}
      */
     private function ulozUzivatele(Nette\Utils\ArrayHash $values, ?Nette\Database\Table\ActiveRow $uzivatel): array {
-        $poslatRegistraciSpolku = false;
+        $odeslat = null;
         $log = array();
         $idUzivatele = $values->id;
+        $ipv6 = $this->ipv6Formular->oddel($values);
+        if ($uzivatel === null && $ipv6['radky'] !== [] && $this->smiUpravitClenyAp((int) $values->Ap_id) === false) {
+            throw new \DomainException(self::CHYBA_IPV6_NOVEHO_CLENA);
+        }
+        if ($uzivatel !== null) {
+            if ($uzivatel->TypClenstvi_id === 0 && $values->TypClenstvi_id === 1 && $ipv6['radky'] !== []) {
+                throw new \DomainException('Před zrušením plánovaného člena odeberte jeho IPv6 prefixy.');
+            }
+            $this->ipv6Sluzba->uloz(Model\IPv6Vlastnik::Clen, $uzivatel->id, $ipv6['radky'], $ipv6['otisk']);
+        }
         $ips = $values->ip;
         $existingIPs = [];
         foreach ($ips as $ip) {
@@ -769,19 +807,15 @@ class UzivatelPresenter extends BasePresenter
             $uzivatel = $this->uzivatel->insertRow($values);
 
             $idUzivatele = $uzivatel->id;
+            $this->ipv6Sluzba->uloz(Model\IPv6Vlastnik::Clen, $idUzivatele, $ipv6['radky'], $ipv6['otisk']);
             $this->log->logujInsert($values, 'Uzivatel', $log);
 
-            if ($values->spolek === 1) {
-                if ($values->TypClenstvi_id > 0) {
-                    $this->sendSpolekRegistrationEmail($idUzivatele);
-                } else {
-                    $this->sendSpolekNotificationEmail($idUzivatele);
-                }
-            }
-
-            if ($values->druzstvo === 1) {
-                $this->sendDruzstvoRegistrationEmail($idUzivatele);
-            }
+            $odeslat = match (true) {
+                $values->spolek === 1 && $values->TypClenstvi_id > 0 => $this->sendSpolekRegistrationEmail(...),
+                $values->spolek === 1 => $this->sendSpolekNotificationEmail(...),
+                $values->druzstvo === 1 => $this->sendDruzstvoRegistrationEmail(...),
+                default => null,
+            };
         } else {
             $olduzivatel = $this->uzivatel->getUzivatel($idUzivatele);
             if ($olduzivatel === null) {
@@ -806,7 +840,7 @@ class UzivatelPresenter extends BasePresenter
                 $existinguserIPIDs = array_keys($olduzivatel->related('IPAdresa.Uzivatel_id')->fetchPairs('id', 'ip_adresa'));
                 $this->ipAdresa->deleteIPAdresy($existinguserIPIDs);
                 $this->uzivatel->delete(['id' => [$idUzivatele]]);
-                return ['stranka' => 'UzivatelList:list', 'id' => (int) $puvodniUzivatel['Ap_id'], 'poslatRegistraciSpolku' => false];
+                return ['stranka' => 'UzivatelList:list', 'id' => (int) $puvodniUzivatel['Ap_id'], 'odeslat' => null];
             }
 
             // TODO: spolek / druzstvo
@@ -821,7 +855,7 @@ class UzivatelPresenter extends BasePresenter
 
             // TODO: spolek / druzstvo
             if ($bylPlanovany && $values->TypClenstvi_id !== null && 0 !== $values->TypClenstvi_id && $values->spolek === 1) {
-                $poslatRegistraciSpolku = true;
+                $odeslat = $this->sendSpolekRegistrationEmail(...);
             }
         }
 
@@ -912,7 +946,7 @@ class UzivatelPresenter extends BasePresenter
 
         $this->log->loguj('Uzivatel', $idUzivatele, $log);
 
-        return ['stranka' => 'Uzivatel:show', 'id' => (int) $idUzivatele, 'poslatRegistraciSpolku' => $poslatRegistraciSpolku];
+        return ['stranka' => 'Uzivatel:show', 'id' => (int) $idUzivatele, 'odeslat' => $odeslat];
     }
 
     public function actionPresunIp(int $id, int $ipId): void {

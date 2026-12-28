@@ -114,3 +114,15 @@ V lokální MariaDB skončila 14. 12. 2026 migrace ručního kontaktu chybou 190
 když podmínka `CHECK` používala `zapsal_id` s `ON UPDATE CASCADE ON DELETE SET NULL`.
 Po vynechání sloupce autora z podmínky stejná migrace ve Floxu prošla.
 Pro odlišení ručního zápisu použij `zapsano`. I po odstranění autora zůstane vyplněné.
+
+## Kontrola přídělů při souběhu
+
+Ověřeno 28. 12. 2026 dvěma spojeními ve Floxu v `IPv6SoubehDatabaseTest`.
+Po prvním čtení v transakci běžný SELECT neviděl příděl, který mezitím
+potvrdilo druhé spojení. Při zamykání prázdného seznamu přídělů přes cizí
+klíč zase první vložení jinému vlastníkovi skončilo chybou 1205.
+
+**Why:** Při odebírání rozsahu musí kontrola vidět i nové příděly. Zámek
+mezery v indexu může blokovat nesouvisející zápisy.
+**How to apply:** Zamkni vlastníka podle primárního klíče a konkrétní
+nadřazené rozsahy. Obsazenost před odebráním čti přes `LOCK IN SHARE MODE`.

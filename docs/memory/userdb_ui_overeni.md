@@ -154,3 +154,9 @@ ze standardního Bootstrapu.
 - Nette podle pravidel pole mění jeho typ: `addText()` s pravidlem `Form::Email` se vykreslí jako
   `type="email"`, s `Form::Integer` jako `type="number"`. Styl psaný jen pro `input[type="text"]` tak
   část polí mine (e-mail a PSČ v editaci člena). Ověřeno tamtéž ve vykresleném HTML.
+- U tabulky s vlastním posuvným rámem nestačí měřit šířku stránky. V přehledu IPv6
+  při 375 px měl pojmenovaný rám s `tabindex="0"` šířku i `scrollWidth` 345 px.
+  Posouval se až vnitřní rám přidaný v `main.js` (345 a 560 px). Ověřeno 28. 12. 2026
+  v prohlížeči Orcy měřením obou prvků.
+  **How to apply:** Dej třídu `table-scroll` přímo pojmenovanému rámu a ověř změnu
+  jeho `scrollLeft` po stisku šipky doprava.

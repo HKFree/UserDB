@@ -1,0 +1,25 @@
+<tr n:foreach="$component->getContainers() as $recordContainer">
+    <td colspan="4">
+        <div class="ipform ipv6-row">
+            {input $recordContainer['id']}
+            {foreach ['prefix', 'popis'] as $name}
+                {var $field = $recordContainer[$name]}
+                <div>
+                    {label $field /}
+                    {input $field}
+                    <span n:if="$field->getErrors()" class="text-danger">{inputError $field}</span>
+                </div>
+            {/foreach}
+            {input $recordContainer['remove']}
+        </div>
+    </td>
+</tr>
+<tr>
+    <td colspan="4">
+        <div class="ipv6-actions">
+            {foreach $component->getButtons() as $button}
+                {input $button}
+            {/foreach}
+        </div>
+    </td>
+</tr>

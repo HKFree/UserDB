@@ -162,6 +162,11 @@ WHERE S.od < NOW() AND (S.do IS NULL OR S.do > NOW()) AND U.systemovy = 0 AND U.
         if (TextProSloupceUtf8::lzePorovnat((string) $search) === false) {
             return [];
         }
+        // Hledání podle čísla člena může najít i jiného člena se shodným číslem smlouvy.
+        $prefix = IPv6Rozsah::zDotazu((string) $search);
+        if ($prefix?->delka === 56) {
+            return $this->findAll()->where('Uzivatel.id = (SELECT Uzivatel_id FROM IPv6Prefix WHERE prefix = ?)', (string) $prefix);
+        }
         //mobil a email pouze pro ty co maji prava
         // Do not let MariaDB convert text such as "7name@example.org" to a numeric ID.
         $searchId = ctype_digit((string) $search) ? $search : null;

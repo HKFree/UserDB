@@ -32,11 +32,11 @@
 
         <link rel="stylesheet" media="screen,projection,tv" href="{$basePath}/css/grido.css">
         <link rel="stylesheet" media="screen,projection,tv" href="{$basePath}/css/theme.css?v12">
-        <link rel="stylesheet" media="screen,projection,tv" href="{$basePath}/css/screen.css?v66">
+        <link rel="stylesheet" media="screen,projection,tv" href="{$basePath}/css/screen.css?v69">
         <link rel="stylesheet" media="screen,projection,tv" href="{$basePath}/css/jquery.bonsai.css">
         <link rel="stylesheet" media="print" href="{$basePath}/css/print.css">
         <link rel="shortcut icon" href="{$basePath}/favicon.ico">
-        <script src="{$basePath}/js/main.js?v37"></script>
+        <script src="{$basePath}/js/main.js?v38"></script>
 	{block head}{/block}
     {import 'spolekdruzstvo.latte'}
 </head>
@@ -79,7 +79,7 @@
           <label n:name="search" class="sr-only">Hledat</label>
           <input n:name="search" placeholder="Hledat účastníka, IP, číslo smlouvy…" autocomplete="off" aria-describedby="search-hint">
           <div class="search-suggestions" hidden>
-            <div class="search-hint" id="search-hint" role="status">Zadejte účastníka, číslo smlouvy, IP adresu, oblast, AP či nástroj.</div>
+            <div class="search-hint" id="search-hint" role="status">Zadejte účastníka, číslo smlouvy, IPv4 adresu, IPv6 adresu nebo prefix, oblast, AP či nástroj.</div>
             <div id="search-options" role="listbox" aria-label="Návrhy hledání"></div>
             <div class="search-help"><kbd>↑</kbd> <kbd>↓</kbd> výběr <kbd>Enter</kbd> otevřít <kbd>Esc</kbd> zavřít</div>
           </div>

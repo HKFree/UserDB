@@ -1034,7 +1034,7 @@ $(document).ready(function () {
     if (!input.length || !panel.length) return;
     var hint = panel.find('.search-hint');
     var emptyHint = hint.text();
-    var submitHint = 'Enter vyhledá účastníka i podle čísla smlouvy nebo IP adresy.';
+    var submitHint = 'Enter vyhledá účastníka i podle čísla smlouvy, IPv4 adresy, IPv6 adresy nebo prefixu.';
     var index = [];
     var seen = {};
     var active = -1;

@@ -56,10 +56,11 @@ final class FormOverviewPresenterTest extends DatabaseTestCase
             'Připojení' => ['TechnologiePripojeni_id', 'ZpusobPripojeni_id'],
             'Poznámky' => ['poznamka', 'gpg'],
             'IP adresy' => ['ipsubnet', 'iprange'],
+            'IPv6 prefixy' => ['ipv6[add]', 'ipv6[volny]'],
         ];
         $sections = $this->elements($document, '//form[@id="frm-uzivatelForm"]//section');
         Assert::same(array_keys($groups), array_map(fn (DOMElement $section): string => trim($this->child($section, 'h2')->textContent), $sections));
-        $expected = ['id', 'ipOtisk', 'save', '_do', 'ip[add]'];
+        $expected = ['id', 'ipOtisk', 'ipv6Otisk', 'save', '_do', 'ip[add]'];
         foreach (array_values($groups) as $index => $fields) {
             $sectionId = $sections[$index]->getAttribute('id');
             $actual = $this->names($document, '//*[@id="' . $sectionId . '"]//*[self::input or self::select or self::textarea][@name and not(starts-with(@name,"ip["))]');
@@ -153,6 +154,7 @@ final class FormOverviewPresenterTest extends DatabaseTestCase
         $document = $this->home('ownSo');
         Assert::count(1, $this->elements($document, '//form[@role="search"]//input[@aria-describedby="search-hint"]'));
         Assert::contains('číslo smlouvy', $this->text($document, '//*[@id="search-hint" and @role="status"]'));
+        Assert::contains('IPv6', $this->text($document, '//*[@id="search-hint"]'));
     }
 
     public function testDeniedEditDoesNotDiscloseMember(): void {
