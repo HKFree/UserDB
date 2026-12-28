@@ -141,9 +141,10 @@ final class FormOverviewPresenterTest extends DatabaseTestCase
         $document = $this->home($actor);
         $menu = $this->links($document, '//*[@id="navbar-tools"]//a');
         $home = $this->links($document, '//*[contains(@class,"home-tools")]//a[@data-tool]');
-        Assert::count(10, $menu);
+        Assert::count(11, $menu);
         Assert::same($menu, $home);
         Assert::same('Otevírání Winboxu z prohlížeče', $menu['/userdb/winbox/'] ?? null);
+        Assert::same('Evidence dalších IP adres', $menu['/userdb/dalsi-ip/'] ?? null);
         Assert::count(1, $this->elements($document, '//*[contains(@class,"home-tools")]//a[@href="/userdb/uzivatel-list/listall"]'));
         Assert::count(1, $this->elements($document, '//*[contains(@class,"home-tools")]//a[@href="/userdb/sprava/mapa"]'));
         Assert::count(1, $this->elements($document, '//form[@role="search"]//input[@placeholder="Hledat účastníka, IP, číslo smlouvy…"]'));

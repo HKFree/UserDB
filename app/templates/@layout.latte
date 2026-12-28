@@ -32,7 +32,7 @@
 
         <link rel="stylesheet" media="screen,projection,tv" href="{$basePath}/css/grido.css">
         <link rel="stylesheet" media="screen,projection,tv" href="{$basePath}/css/theme.css?v12">
-        <link rel="stylesheet" media="screen,projection,tv" href="{$basePath}/css/screen.css?v66">
+        <link rel="stylesheet" media="screen,projection,tv" href="{$basePath}/css/screen.css?v68">
         <link rel="stylesheet" media="screen,projection,tv" href="{$basePath}/css/jquery.bonsai.css">
         <link rel="stylesheet" media="print" href="{$basePath}/css/print.css">
         <link rel="shortcut icon" href="{$basePath}/favicon.ico">
@@ -46,6 +46,7 @@
         'Status:default' => 'Status AP',
         'SpravaGrafu:usersgraph' => 'Graf počtu účastníků',
         'VnejsiScanner:default' => 'Vnější scan veřejných IP',
+        'DalsiIp:default' => 'Evidence dalších IP adres',
         'SpravaCc:prehledcc' => 'Přehled platných čestných členství',
         'SpravaStitku:default' => 'Štítky',
         'separatorAccounts' => null,
@@ -58,7 +59,8 @@
         'Novinky:default' => 'Novinky',
     ]}
     {var $toolsCurrent = $presenter->isLinkCurrent('Status:*') || $presenter->isLinkCurrent('SpravaGrafu:*')
-        || $presenter->isLinkCurrent('VnejsiScanner:*') || $presenter->isLinkCurrent('SpravaCc:*')
+        || $presenter->isLinkCurrent('VnejsiScanner:*') || $presenter->isLinkCurrent('DalsiIp:*')
+        || $presenter->isLinkCurrent('SpravaCc:*')
         || $presenter->isLinkCurrent('SpravaStitku:*') || $presenter->isLinkCurrent('SpravaUctu:*')
         || $presenter->isLinkCurrent('SpravaPlateb:*') || $presenter->isLinkCurrent('Sprava:nastroje')
         || $presenter->isLinkCurrent('Winbox:*') || $presenter->isLinkCurrent('Novinky:*')}

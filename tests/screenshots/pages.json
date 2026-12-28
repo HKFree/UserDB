@@ -5,5 +5,6 @@
     { "id": "uzivatel-20027", "path": "/uzivatel/show/20027" },
     { "id": "konto-20044", "path": "/uzivatel-account/account/20044", "mask": [".grido tbody .grid-cell-datum_cas"] },
     { "id": "subnet-198-51-100", "path": "/subnet/detail/198.51.100" },
+    { "id": "dalsi-ip", "path": "/dalsi-ip/" },
     { "id": "sprava-nastroje", "path": "/sprava/nastroje" }
 ]

@@ -1,0 +1,18 @@
+{block content}
+<div class="dalsi-ip dalsi-ip-zaznam">
+    <h3 n:block="title">Smazání IP adresy z evidence</h3>
+    <p class="dalsi-ip-uvod">Opravdu chcete adresu z evidence smazat? Horní hledání ji pak přestane nacházet.</p>
+
+    <dl class="dalsi-ip-detail">
+        <dt>IP adresa</dt><dd><strong>{$zaznam->ip_adresa}</strong></dd>
+        <dt>Účel</dt><dd>{$zaznam->ucel}</dd>
+    </dl>
+
+    <form n:name="smazatForm" class="dalsi-ip-form">
+        <div class="dalsi-ip-form-akce">
+            {input smazat}
+            <a n:href="default id => null" class="btn btn-default">Zpět do evidence</a>
+        </div>
+    </form>
+</div>
+{/block}

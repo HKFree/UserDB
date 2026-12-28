@@ -153,6 +153,8 @@ tyto scénáře nevyžadují volání Digisignu.
 | /25 až /30, gateway, network, broadcast a FREE | AP 201, `198.51.100.*` | `/subnet/overview/198.51.100`, `/subnet/detail/198.51.100` |
 | Více subnetů pro IP | AP 205 Demo vnořené subnety, `10.220.0.70` | `/ajax-api/get-ip-details?ip=10.220.0.70` |
 | Překryv dvou AP | AP 206 Demo překryv první a 212 Demo překryv druhý | `10.220.1.0/24` a `10.220.1.128/25`, validace při uložení AP |
+| Evidence dalších IP adres: číselné řazení, dlouhý účel, adresa mimo subnety | `192.0.2.50`, `192.0.2.100`, `198.51.100.60` (účel má 255 znaků a dlouhé slovo bez mezer), `198.51.100.254` (neleží v žádném subnetu a nemá autora, sloupec Změnil ukazuje „neznámý“) | `/dalsi-ip/`; přidání, úpravu a smazání vidí persony 1, 20000, 20002, 20004 a 20012, jen čtou 20001 a 20005. Formulář je na `/dalsi-ip/edit`, potvrzení smazání na `/dalsi-ip/delete/20003` |
+| Adresa z evidence v přehledu IP subnetu | `192.0.2.50` a `192.0.2.100` na AP 200, `198.51.100.60` a `198.51.100.254` | `/subnet/detail/192.0.2`, `/subnet/detail/198.51.100`; řádek „Další IP adresa“ s účelem a odkazem do evidence |
 | Veřejné ARP proxy | AP 207 Demo veřejné ARP | `/ajax-api/get-ip-details?ip=89.248.240.20` |
 | Soukromé ARP proxy, validační chyba | AP 208 Demo soukromé ARP | `/ap/edit/208`, subnet `10.220.2.0/24` |
 | Prázdná gateway | AP 209 Demo bez brány | `/ajax-api/get-ip-details?ip=10.220.3.20` |
@@ -175,6 +177,21 @@ tyto scénáře nevyžadují volání Digisignu.
 | Staré SSID, LAST_IP, odkaz na členskou IP | Člen 20028, IP 20101 | `/uzivatel/show/20028`, ZASTARALÉ |
 | SSID s chybějícím odkazem | Člen 20029, IP 20102 | Odkaz 29999 úmyslně neexistuje; jediná povolená výjimka bez FK |
 | Změny I/U/D a smazané síťové objekty | AP 201 a člen 20027 | Historie na detailech; log zmiňuje smazané IP 29997/29998 a subnet 29998 |
+
+### Horní hledání IP adresy
+
+Adresu napiš do pole Hledat v horní liště. Nabídku „Zapsat do evidence dalších IP adres“ u neevidované
+adresy vidí persony 1, 20000, 20002, 20004 a 20012; personám 20001 a 20005 se neukáže.
+
+| Stav | Co napsat do hledání | Co se ukáže |
+|---|---|---|
+| Adresa je v Evidenci dalších IP adres | `192.0.2.50` | Evidence jen s tímto záznamem, účel „Server dohledu sítě“ a tlačítko Zrušit hledání |
+| Neevidovaná adresa v subnetu AP | `192.0.2.200` | Výsledky hledání s hláškou, že adresa není evidovaná; subnet `192.0.2.0/24` (Demo úplná /24) a odkaz na AP 200 Demo malé AP |
+| Neevidovaná adresa mimo všechny subnety | `198.51.100.253` | Hláška, že adresa nespadá do žádného subnetu |
+| Neevidovaná adresa ve více subnetech | `10.220.0.70` | Hláška vyjmenuje `10.220.0.0/24` i `10.220.0.64/26`, oba na AP 205 Demo vnořené subnety |
+| Adresa účastníka | `203.0.113.20` | Výsledky hledání s členem 20062, bez hlášky |
+| Adresa AP | `192.0.2.1` | Detail AP 200 Demo malé AP |
+| Text, který není IP adresa | `demo20027` | Výsledky hledání bez hlášky |
 
 Wewimo je zapnuté pouze na `127.0.0.1`. Ostatní adresy se při vykreslení přes RouterOS nekontaktují.
 WebFig, SSH, Winbox a Grafana jsou odkazy nebo tlačítka pro klienta. Tlačítko Winboxu vidí prohlížeč na počítači (Windows, macOS, Linux), Android dostane tlačítko aplikace MikroTik, iPhone a iPad žádné; user agent přepne emulace telefonu v prohlížeči. Návod k instalaci odkazu `winbox:` je na `/winbox/`.

@@ -78,6 +78,21 @@ filtr fungují.
 **How to apply:** Při `setColumn()` s tečkou projdi filtry tabulky a porovnej jejich sloupce se schématem
 připojené tabulky. Test veď přes kombinaci řazení a filtru, ne každé zvlášť.
 
+## Řazení podle výrazu SQL a filtr téhož sloupce
+
+Ověřeno 28. 12. 2026 testem `OtherIpRegistryPresenterTest::testTableFiltersByAddressAndPurposeAndSortsBothWays`
+a čtením `Grido\Components\Filters\Filter::getColumn()` (o5/grido `dev-nette-3.2`).
+
+- Sloupec, který se má řadit jinak, než se zobrazuje (IP adresa číselně), dostane výraz přes
+  `setColumn('INET_ATON(ip_adresa)')`. Filtr bez vlastního sloupce si tentýž výraz převezme a hledá
+  `INET_ATON(ip_adresa) LIKE ...`. Chyba nevznikne; hledání části adresy s tečkou jen nic nevrátí.
+- Filtru proto dej skutečný sloupec: `setFilterText()->setColumn('ip_adresa')`, viz
+  `DalsiIpPresenter::createComponentGrid()`.
+
+**Why:** Samotné řazení funguje a prázdný výsledek filtru vypadá jako „nic nenalezeno“, ne jako chyba.
+**How to apply:** Kdykoli dáš sloupci Grida přes `setColumn()` výraz, nastav jeho filtru sloupec zvlášť
+a filtr ověř testem s hodnotou, která v tabulce je.
+
 ## Poddotaz v `order()`
 
 Ověřeno 23. 11. 2026 nad Nette Database 3.2.4 testem `AreaMenuOrderPresenterTest` a zkouškou s kvalifikovaným

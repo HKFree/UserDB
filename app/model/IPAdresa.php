@@ -31,11 +31,14 @@ class IPAdresa extends Table
 
     private CryptoSluzba $cryptoService;
 
-    public function __construct(string $igw1IpCheckerUrl, string $igw2IpCheckerUrl, CryptoSluzba $cryptoService, Nette\Database\Context $db, Nette\Security\User $user) {
+    private DalsiIPAdresa $dalsiIpAdresa;
+
+    public function __construct(string $igw1IpCheckerUrl, string $igw2IpCheckerUrl, CryptoSluzba $cryptoService, Nette\Database\Context $db, Nette\Security\User $user, DalsiIPAdresa $dalsiIpAdresa) {
         parent::__construct($db, $user);
         $this->igw1IpCheckerUrl = $igw1IpCheckerUrl;
         $this->igw2IpCheckerUrl = $igw2IpCheckerUrl;
         $this->cryptoService = $cryptoService;
+        $this->dalsiIpAdresa = $dalsiIpAdresa;
     }
 
     /** @return Nette\Database\Table\Selection<Nette\Database\Table\ActiveRow> */
@@ -62,6 +65,8 @@ class IPAdresa extends Table
     }
 
     /**
+     * Adresa, kterou už má jiný záznam: jiný řádek IPAdresa nebo Evidence dalších IP adres.
+     *
      * @param string $ip
      * @param int|string|null $id
      */
@@ -70,7 +75,15 @@ class IPAdresa extends Table
         if ($existujici !== null) {
             return $existujici->ip_adresa;//$existujici->ref('Uzivatel', 'Uzivatel_id')->id;
         }
-        return null;
+        return $this->dalsiIpAdresa->najdiPodleAdresy($ip)?->ip_adresa;
+    }
+
+    /** Hláška formuláře účastníka a AP k adrese, kterou vrátila getDuplicateIP(): říká, kde adresa je. */
+    public function hlaskaDuplicitniIp(string $ip): string {
+        if ($this->dalsiIpAdresa->najdiPodleAdresy($ip) !== null) {
+            return 'IP adresa ' . $ip . ' je zapsaná v Evidenci dalších IP adres (nabídka Nástroje). Najdete ji horním hledáním. Sem ji zapíšete, až ji z evidence smažete.';
+        }
+        return 'IP adresa ' . $ip . ' již  v databázi existuje!';
     }
 
     /**
@@ -266,7 +279,7 @@ class IPAdresa extends Table
     }
 
     /**
-     * @param SubnetOwner|array{ipTitle: string, ipAdresa: string, rowClass?: string}|array{}|null $subnetModeInfo
+     * @param SubnetOwner|array{ipTitle: string, ipAdresa: string, rowClass?: string, dalsiIp?: array{ucel: string, link: string}}|array{}|null $subnetModeInfo
      * @param bool|int|string|null $igwCheck
      * @param (callable(string, array<string, mixed>): string)|null $linker
      */
@@ -597,6 +610,8 @@ class IPAdresa extends Table
                     $tr->create('td'); // heslo
                 }
             }
+        } elseif (isset($subnetModeInfo['dalsiIp'])) {
+            $this->addDalsiIpCells($tr, $subnetModeInfo['dalsiIp'], $canViewCredentialsOrEdit);
         } elseif ($isSubnetMode) {
             // empty row
             $tr->create('td');
@@ -615,6 +630,26 @@ class IPAdresa extends Table
         }
 
         return $tr;
+    }
+
+    /**
+     * Řádek přehledu subnetu pro adresu z Evidence dalších IP adres: obsazená, s účelem a odkazem do evidence.
+     * Počet buněk odpovídá řádku volné adresy.
+     *
+     * @param array{ucel: string, link: string} $dalsiIp
+     */
+    private function addDalsiIpCells(Html $tr, array $dalsiIp, bool $canViewCredentialsOrEdit): void {
+        $tr->create('td'); // akce
+        $tr->create('td')->setColspan(2)->setClass('subnet-dalsi-ip')
+            ->create('a')->setHref($dalsiIp['link'])->setText('Další IP adresa'); // UID + nick
+        for ($column = 0; $column < 5; $column++) {
+            $tr->create('td'); // hostname, MAC, zařízení, atributy, SSID
+        }
+        $tr->create('td')->setText($dalsiIp['ucel']); // popis
+        if ($canViewCredentialsOrEdit) {
+            $tr->create('td'); // login
+            $tr->create('td'); // heslo
+        }
     }
 
     /**

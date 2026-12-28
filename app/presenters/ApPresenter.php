@@ -269,7 +269,7 @@ class ApPresenter extends BasePresenter
 
                 $duplIp = $this->ipAdresa->getDuplicateIP($zapisIp, $ip['id']);
                 if (in_array($duplIp, [null, '', '0'], true) === false) {
-                    $form->addError('IP adresa ' . $duplIp . ' již  v databázi existuje!');
+                    $form->addError($this->ipAdresa->hlaskaDuplicitniIp($duplIp));
                 }
 
                 $formIPs[] = $zapisIp;
