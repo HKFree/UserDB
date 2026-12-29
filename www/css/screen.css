@@ -3824,3 +3824,21 @@ details.kn-zprava[open] .fa-chevron-right { transform: rotate(90deg); }
         color: inherit;
     }
 }
+
+.password-change {
+    max-width: 420px;
+    overflow-wrap: anywhere;
+}
+
+.password-change form {
+    margin-top: 24px;
+}
+
+.password-change .form-control,
+.password-change .btn {
+    height: 40px;
+}
+
+.password-change a.btn {
+    line-height: 26px;
+}

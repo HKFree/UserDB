@@ -52,6 +52,7 @@ class Log extends Table
             "prijmeni" => "příjmení",
             "nick" => "přezdívka",
             "heslo" => "heslo",
+            "zmena_hesla" => "změna vlastního hesla",
             "email" => "email",
             "adresa" => "adresa",
             "rok_narozeni" => "rok narození",

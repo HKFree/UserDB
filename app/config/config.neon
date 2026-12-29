@@ -67,6 +67,7 @@ services:
 	technologiePripojeni: App\Model\TechnologiePripojeni
 	typCestnehoClenstvi: App\Model\TypCestnehoClenstvi
 	ipAdresa: App\Model\IPAdresa(%igw1IpCheckerUrl%, %igw2IpCheckerUrl%)
+	zmenaHesla: App\Services\ZmenaHesla
 	presunIpSluzba: App\Services\PresunIpSluzba
 	oblast: App\Model\Oblast
 	ap: App\Model\AP

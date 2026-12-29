@@ -31,6 +31,18 @@ class MailService
         $this->linkGenerator = $linkGenerator;
     }
 
+    public function oznamZmenuHesla(Row $ucet): VysledekOdeslaniEmailu {
+        $mail = new Message();
+        $mail->setFrom('UserDB <userdb@hkfree.org>')
+            ->setSubject('Změna hesla k účtu HKFree')
+            ->setBody("Dobrý den,\n\nu vašeho účtu HKFree (UID $ucet->id) bylo změněno heslo. "
+                . "Do mobilní aplikace se přihlaste znovu s novým heslem.\n\n"
+                . "Pokud jste heslo neměnili, obraťte se ihned na správce své oblasti.\n\nHKFree");
+        $preskoceni = [];
+        $this->pridejAdresu($mail, $ucet, false, $preskoceni);
+        return $this->odesli($mail, $preskoceni, $ucet->id);
+    }
+
     public function sendSpolekConfirmationRequest(ActiveRow $uzivatel, ?ActiveRow $so, string $link): VysledekOdeslaniEmailu {
         $fromAddress = 'spolek hkfree.org oblast ' . $uzivatel->Ap->Oblast->jmeno . ' <oblast' . $uzivatel->Ap->Oblast->id . '@hkfree.org>';
 
