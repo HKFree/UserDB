@@ -55,11 +55,15 @@ class ApPresenter extends BasePresenter
         if ($this->maVyplnenyParametr('id')) {
             $apcka = $this->ap->findAP(array('Oblast_id' => intval($this->getParameter('id'))));
             $oblast = $this->oblast->find($this->getParameter('id'));
-            if ($oblast === null || $apcka->count() === 0) {
-                $this->template->table = 'Chyba, zadaná oblast neexistuje nebo nemá žádná AP.';
+            if ($oblast === null) {
+                $this->template->table = 'Chyba, zadaná oblast neexistuje.';
+                $this->template->spravci = '';
                 return true;
             }
             $this->template->oblast = $oblast->jmeno;
+            $this->template->oblastId = $oblast->id;
+            $this->template->smiUpravitPrefixy = $this->smiUpravitPrefixyOblasti($oblast->id);
+            $this->rozsahyIpv6(Model\IPv6Vlastnik::Oblast, $oblast->id);
 
             $table = Html::el('table')->setClass('table table-striped');
             $tr = $table->create('tr');
@@ -108,9 +112,27 @@ class ApPresenter extends BasePresenter
         }
     }
 
+    private function rozsahyIpv6(Model\IPv6Vlastnik $typ, int $id): void {
+        $rozsahy = $this->ipv6->vlastni($typ, $id);
+        $obsazenost = [];
+        foreach ($rozsahy as $rozsah) {
+            $sit = new Model\IPv6Rozsah($rozsah->prefix);
+            $bloky = $sit->bloky();
+            $obsazenost[$rozsah->id] = [
+                'pocet' => count($this->ipv6->podlePrefixu($bloky)),
+                'celkem' => count($bloky),
+                'rozdeleni' => $sit->delka === 44 ? (string) $sit->nadrazeny(40) : null,
+            ];
+        }
+        $this->template->ipv6 = $rozsahy;
+        $this->template->obsazenost = $obsazenost;
+    }
+
     public function renderShow(): void {
         if ($this->maVyplnenyParametr('id') && ($ap = $this->ap->getAP($this->getParameter('id'))) !== null) {
             $this->template->ap = $ap;
+            $this->rozsahyIpv6(Model\IPv6Vlastnik::Ap, $ap->id);
+            $this['logTable']->nastavPrefixyIpv6($this->template->ipv6);
             $canViewCredentialsOrEdit = $this->getUser()->isInRole('EXTSUPPORT') || $this->ap->canViewOrEditAP($this->getParameter('id'), $this->getUser());
             $ips = $ap->related('IPAdresa.Ap_id')->order('INET_ATON(ip_adresa)');
             $subnetLinks = $this->getSubnetLinksFromIPs($ips);
@@ -198,6 +220,10 @@ class ApPresenter extends BasePresenter
             ->setAttribute('class', 'btn btn-xs ip-subnet-form-add')
             ->setValidationScope([])
             ->addCreateOnClick(true);
+
+        $this->ipv6Formular->pridej($form, Model\IPv6Vlastnik::Ap, (int) $this->id, function (int $id): void {
+            $this->vyzadujOpravneni($this->smiUpravitAp($id));
+        });
 
         $dataApiKlice = $this->apiKlic;
         $apiKlice = $form->addDynamic('apiKlic', function (Container $apiKlic) use ($dataApiKlice) {
@@ -350,6 +376,18 @@ class ApPresenter extends BasePresenter
             return; // bez tlačítka Uložit neproběhly kontroly formuláře
         }
 
+        try {
+            $idAP = $this->ipv6->atomicky(fn (): int => $this->ulozAp($values));
+        } catch (\DomainException $chyba) {
+            $this->chybaIpv6($form, $chyba);
+            return;
+        }
+        $this->redirect('Ap:show', ['id' => $idAP]);
+    }
+
+    /** @param ArrayHash<mixed>&object{ip: ArrayHash<ArrayHash<mixed>>, subnet: ArrayHash<ArrayHash<mixed>>, apiKlic: ArrayHash<ArrayHash<mixed>>} $values */
+    private function ulozAp(ArrayHash $values): int {
+        $ipv6 = $this->ipv6Formular->oddel($values);
         $log = array();
         $idAP = $values->id;
         $ips = $values->ip;
@@ -357,10 +395,15 @@ class ApPresenter extends BasePresenter
         $apiKlice = $values->apiKlic;
         $oldap = null;
         if (in_array($idAP, [null, '', 0, '0'], true) === false) {
+            $this->ipv6Sluzba->overPresunAp((int) $idAP, (int) $values->Oblast_id);
             $oldap = $this->ap->getAP($idAP);
             if ($oldap === null) {
                 $this->error('AP nebylo nalezeno.');
             }
+        }
+        $cilovaOblast = (int) $values->Oblast_id;
+        if ($ipv6['radky'] !== [] && $oldap?->Oblast_id !== $cilovaOblast && $this->smiUpravitPrefixyOblasti($cilovaOblast) === false) {
+            throw new \DomainException('IPv6 subnet smí u AP v jiné oblasti přidat jen správce cílové oblasti.');
         }
         $puvodniAp = $oldap !== null ? $oldap->toArray() : [];
         $existingIPs = $this->nactiPodrizeneZaznamy($ips, $this->ipAdresa, $oldap);
@@ -379,6 +422,8 @@ class ApPresenter extends BasePresenter
             $ap = $this->ap->update($idAP, $values);
             $this->log->logujUpdate($puvodniAp, $values, 'Ap', $log);
         }
+
+        $this->ipv6Sluzba->uloz(Model\IPv6Vlastnik::Ap, (int) $idAP, $ipv6['radky'], $ipv6['otisk'], (int) $ap->Oblast_id);
 
         // Potom zpracujeme IPcka
         $newAPIPIDs = array();
@@ -488,7 +533,7 @@ class ApPresenter extends BasePresenter
 
         $this->log->loguj('Ap', $idAP, $log);
 
-        $this->redirect('Ap:show', array('id' => $idAP));
+        return (int) $idAP;
     }
 
     /**

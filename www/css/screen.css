@@ -3824,3 +3824,226 @@ details.kn-zprava[open] .fa-chevron-right { transform: rotate(90deg); }
         color: inherit;
     }
 }
+
+.ipv6-table {
+    min-width: 560px;
+}
+
+.ipv6-table td {
+    overflow-wrap: anywhere;
+}
+
+.ipv6-prefix {
+    font-family: Menlo, Consolas, monospace;
+    overflow-wrap: anywhere;
+}
+
+.ipv6-table .ipv6-prefix {
+    white-space: nowrap;
+}
+
+.ipv6-free {
+    color: var(--udb-text-2f752f);
+}
+
+.ipv6-summary > .panel-body,
+.ipv6-summary > .panel-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    margin: 0;
+    padding: 12px 16px;
+}
+
+.ipv6-summary > .panel-body::before,
+.ipv6-summary > .panel-body::after {
+    display: none;
+}
+
+.ipv6-summary dl > div {
+    flex: 1 1 115px;
+}
+
+.ipv6-summary dt {
+    font-size: 13px;
+    color: var(--udb-text-4b5563);
+}
+
+.ipv6-summary dd {
+    font-size: 22px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.ipv6-summary .copy-value-button,
+.ipv6-tile .copy-value-button {
+    margin-left: 0;
+}
+
+.ipv6-plan {
+    min-width: 880px;
+}
+
+.ipv6-plan > tbody > tr > th,
+.ipv6-plan > tbody > tr > td {
+    vertical-align: middle;
+    white-space: nowrap;
+    height: 42px;
+}
+
+.ipv6-plan > tbody > tr > .ipv6-owner {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 120px;
+}
+
+.ipv6-plan > tbody > .ipv6-child {
+    background: var(--udb-bg-f6f7f9);
+}
+
+.ipv6-plan .ipv6-child .ipv6-prefix {
+    padding-left: 24px !important;
+    font-weight: normal;
+}
+
+.ipv6-strip {
+    display: flex;
+    gap: 2px;
+    width: 144px;
+    height: 14px;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.ipv6-strip span {
+    flex: 1;
+    background: var(--udb-bg-e6ebf1);
+}
+
+.ipv6-strip .is-used {
+    background: var(--udb-text-2165ae);
+}
+
+.ipv6-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.ipv6-tile {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    box-shadow: none;
+    border-color: var(--udb-line-dcdfe3);
+    overflow-wrap: anywhere;
+}
+
+.ipv6-tile > .panel-heading,
+.ipv6-tile > .panel-body {
+    display: flex;
+    gap: 10px;
+    padding: 10px 12px;
+}
+
+.ipv6-tile > .panel-heading {
+    align-items: center;
+    justify-content: space-between;
+}
+
+.ipv6-grid .ipv6-tile.is-used {
+    border-color: var(--udb-line-5b9bd8);
+}
+
+.ipv6-grid .ipv6-tile.is-used > .panel-heading {
+    background: var(--udb-bg-eaf3fc);
+    color: var(--udb-text-123f6d);
+}
+
+.ipv6-index {
+    font: bold 16px Menlo, Consolas, monospace;
+}
+
+.ipv6-tile > .panel-body {
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.ipv6-tile > .panel-body::before,
+.ipv6-tile > .panel-body::after {
+    display: none;
+}
+
+.ipv6-tile .panel-body > div {
+    width: 100%;
+}
+
+.ipv6-tile .ipv6-prefix {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.ipv6-tile progress {
+    display: block;
+    width: 100%;
+    height: 10px;
+    margin-top: 4px;
+    accent-color: var(--udb-text-2165ae);
+}
+
+.ipv6-tile .btn {
+    margin-top: auto;
+}
+
+@media (max-width: 759px), (min-width: 990px) and (max-width: 1079px) {
+    .ipv6-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .ipv6-tile > .panel-heading,
+    .ipv6-tile > .panel-body {
+        padding: 8px;
+    }
+
+    .ipv6-tile .ipv6-prefix {
+        font-size: 13px;
+    }
+}
+
+.ipv6-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 600px;
+    max-width: 100%;
+    margin: 15px 0;
+}
+
+.ipv6-actions .ip-subnet-form-add {
+    flex: 1 1 145px;
+    min-width: 0;
+    margin: 0;
+}
+
+.ipv6-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.ipv6-row > div {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.ipv6-row input[type="text"] {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}

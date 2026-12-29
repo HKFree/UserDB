@@ -106,7 +106,15 @@ class SpravaOblastiPresenter extends SpravaPresenter
             $this->ap->insert($values);
             $this->flashMessage('AP bylo vytvořeno.');
         } else {
-            $this->ap->update($idAp, $values);
+            try {
+                $this->ipv6->atomicky(function () use ($idAp, $values): void {
+                    $this->ipv6Sluzba->overPresunAp((int) $idAp, (int) $values->Oblast_id);
+                    $this->ap->update($idAp, $values);
+                });
+            } catch (\DomainException $chyba) {
+                $this->chybaIpv6($form, $chyba);
+                return;
+            }
         }
 
         $this->redirect('Sprava:nastroje');

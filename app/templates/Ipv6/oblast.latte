@@ -1,0 +1,9 @@
+{block title}IPv6 prefixy oblasti {$oblast->jmeno}{/block}
+{block content}
+<div class="page-head">
+    <h1 class="page-title">IPv6 prefixy oblasti {$oblast->jmeno}</h1>
+    <a n:href="Ap:list id => $oblast->id" class="btn btn-default">Zpět na oblast</a>
+</div>
+<p>Zadejte adresu sítě s délkou /40 nebo /44. Prefix, ve kterém už jsou subnety AP, nejde odebrat ani změnit; jeho popis upravit lze.</p>
+{include '../form.latte', form => oblastForm}
+{/block}

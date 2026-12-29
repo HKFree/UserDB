@@ -37,6 +37,30 @@ abstract class BasePresenter extends Nette\Application\UI\Presenter
     protected Settings $settings;
 
     private Model\Uzivatel $uzivatelModel;
+    protected Model\IPv6Prefix $ipv6;
+    protected \App\Services\IPv6Sluzba $ipv6Sluzba;
+    protected \App\Components\IPv6Formular $ipv6Formular;
+
+    public function injectIpv6(Model\IPv6Prefix $ipv6, \App\Services\IPv6Sluzba $sluzba, \App\Components\IPv6Formular $formular): void {
+        $this->ipv6 = $ipv6;
+        $this->ipv6Sluzba = $sluzba;
+        $this->ipv6Formular = $formular;
+    }
+
+    protected function smiUpravitPrefixyOblasti(int $id): bool {
+        $user = $this->getUser();
+        return $this->ap->canViewOrEditAll($user) || $user->isInRole('SO-' . $id) || $user->isInRole('ZSO-' . $id);
+    }
+
+    protected function chybaIpv6(Form $form, \DomainException $chyba): void {
+        if ($chyba instanceof \App\Services\IPv6Obsazeno) {
+            $zprava = Nette\Utils\Html::el('span')->setText($chyba->getMessage() . ' ');
+            $zprava->create('a')->href($this->link('Ipv6:prehled', ['id' => $chyba->id]))->setText('Přehled bloků');
+            $form->addError($zprava);
+        } else {
+            $form->addError($chyba->getMessage());
+        }
+    }
 
     public function inject(Model\Oblast $oblast, Model\SpravceOblasti $spravceOblasti, Model\AP $ap, IMailer $mailer, Settings $settings): void {
         $this->oblast = $oblast;
@@ -165,12 +189,16 @@ abstract class BasePresenter extends Nette\Application\UI\Presenter
         return is_array($data) && isset($data['save']);
     }
 
+    protected function smiUpravitClenyAp(?int $apId): bool {
+        return $this->getUser()->isInRole('EXTSUPPORT') || $this->ap->canViewOrEditAP($apId, $this->getUser());
+    }
+
     /**
      * Kdo smí upravovat člena (canViewOrEdit na detailu a editaci účastníka): EXTSUPPORT, správce AP člena
      * (AP::canViewOrEditAP) a SO/ZSO, v jehož subnetech má člen z jiné oblasti IP adresu.
      */
     protected function smiUpravitUzivatele(ActiveRow|Nette\Database\Row $uzivatel): bool {
-        if ($this->getUser()->isInRole('EXTSUPPORT') || $this->ap->canViewOrEditAP($uzivatel->Ap_id, $this->getUser())) {
+        if ($this->smiUpravitClenyAp($uzivatel->Ap_id)) {
             return true;
         }
         $oblastIds = [];
@@ -226,11 +254,41 @@ abstract class BasePresenter extends Nette\Application\UI\Presenter
 
     public function searchFormSucceeded(Form $form): void {
         $values = $form->getValues();
+        $prefix = Model\IPv6Rozsah::zDotazu($values->search);
+        if ($prefix !== null) {
+            $this->hledejIpv6($prefix);
+        }
         $ap = $this->ap->findAPByIP($values->search)->fetch();
         if ($ap !== null) {
             $this->redirect('Ap:show', array('id' => $ap->id));
         }
         $this->redirect('UzivatelList:listall', array('search' => $values->search, 'id' => null));
+    }
+
+    private function hledejIpv6(Model\IPv6Rozsah $prefix): never {
+        $shoda = $this->ipv6Sluzba->najdi($prefix);
+        if ($shoda === null) {
+            $this->flashMessage('Adresa není v evidenci IPv6.', 'warning');
+            $this->redirect('Homepage:default', ['id' => null]);
+        }
+        if ($shoda->Uzivatel_id !== null) {
+            $this->redirect('UzivatelList:listall', ['search' => $shoda->prefix, 'id' => null]);
+        }
+        if ($shoda->Ap_id !== null) {
+            $this->flashMessage(match (true) {
+                $prefix->delka === 48 => "Hledaný výraz je subnet AP $shoda->prefix.",
+                $prefix->delka < 56 => "Hledaný výraz spadá do subnetu AP $shoda->prefix.",
+                default => "Adresa není přidělená členovi. Spadá do subnetu $shoda->prefix.",
+            });
+            $this->redirect('Ap:show', ['id' => $shoda->Ap_id]);
+        }
+        $this->flashMessage(match (true) {
+            (string) $prefix === $shoda->prefix => "Hledaný výraz je prefix oblasti $shoda->prefix.",
+            $prefix->delka < 48 => "Hledaný výraz spadá do prefixu oblasti $shoda->prefix.",
+            $prefix->delka < 56 => "Hledaný výraz spadá do prefixu oblasti $shoda->prefix. Není přidělený žádnému AP.",
+            default => "Adresa není přidělená členovi ani žádnému AP. Spadá do prefixu oblasti $shoda->prefix.",
+        });
+        $this->redirect('Ipv6:prehled', ['id' => $shoda->id]);
     }
 
     /** @param string|null $ipAddress */

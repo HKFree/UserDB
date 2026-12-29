@@ -234,6 +234,8 @@ cp app/config/config.local.DIST.neon app/config/config.local.neon
 docker compose exec web php bin/console migrations:continue
 ```
 
+If you already copied `config.local.DIST.neon`, add `ipv6PovoleneRozsahy!: ['2001:db8::/32']` under `parameters` in `config.local.neon` to allow the demo IPv6 prefixes.
+
 Now the app is up and running in Docker on host's port 10107, PhpMyAdmin on host's port 10108.
 If you don't know your docker's IP, `docker-machine list` is your friend.
 

@@ -53,3 +53,6 @@ hodnotu načtenou hned po přidání do řádku. Tak to dělá `ApiKlic::getEdit
   23. 11. 2026 měřením `scrollWidth` a testem `tests/screenshots/test/edit-form.test.mjs`.
   U jiné stránky širší než okno platí dál: `click()` skončí na „intercepts pointer events“
   a stisk je potřeba vyvolat přes `element.click()` v `evaluate`.
+- Samotné `setMaxLength(200)` nastaví atribut HTML. Při přímém odeslání 201 znaků formulář AP
+  vrátil 303 a místo chyby přesměroval. Délku proto zkontroluj i na serveru po oříznutí okrajů.
+  Ověřeno 28. 12. 2026 v `IPv6PresenterTest::testDelkaPopisu` na 200 a 201 znacích s diakritikou.

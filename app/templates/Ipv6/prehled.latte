@@ -1,0 +1,46 @@
+{block title}Přehled bloků {$zaznam->prefix}{/block}
+{block content}
+<div class="page-head">
+    <h1 class="page-title">Přehled bloků <span class="ipv6-prefix">{$zaznam->prefix}</span></h1>
+    <a n:href="plan id => null" class="btn btn-default">Adresní plán IPv6</a>
+    <a n:if="$rozdeleni !== null" n:href="blok prefix => $rozdeleni, id => null" class="btn btn-default">Rozdělení /40</a>
+    {if $zaznam->Ap_id}
+        <a n:href="Ap:show id => $zaznam->Ap_id" class="btn btn-default">AP {$zaznam->Ap->jmeno}</a>
+    {else}
+        <a n:href="Ap:list id => $zaznam->Oblast_id" class="btn btn-default">Oblast {$zaznam->Oblast->jmeno}</a>
+    {/if}
+</div>
+<p>Obsazeno <strong>{count($obsazene)} / {count($bloky)}</strong> · Volných bloků <strong>{count($bloky) - count($obsazene)}</strong></p>
+{if $volny !== null}
+    <p>Nejbližší volný blok <strong class="ipv6-prefix">{$volny}</strong>
+        <button type="button" class="btn btn-default btn-xs copy-value-button" data-copy-value="{$volny}" aria-label="Zkopírovat volný blok" title="Zkopírovat volný blok"><i class="fa fa-copy" aria-hidden="true"></i> Kopírovat</button>
+    </p>
+{elseif count($obsazene) === count($bloky)}
+    <p class="alert alert-info">Žádný volný blok nezbývá.</p>
+{else}
+    <p class="alert alert-info">Volný je pouze první blok pro zařízení AP. Ten se automaticky nenavrhuje.</p>
+{/if}
+<div class="table-scroll" role="region" aria-label="Bloky IPv6" tabindex="0">
+    <table class="table table-striped ipv6-table">
+        <thead><tr><th>Blok</th><th>Stav</th><th>Držitel</th><th>Popis</th></tr></thead>
+        <tbody>
+        {foreach $bloky as $index => $prefix}
+            {var $blok = $obsazene[$prefix] ?? null}
+            <tr>
+                <td class="ipv6-prefix">{$prefix}
+                    <small n:if="$index === 0 && $zaznam->Ap_id" class="help-block">Obvyklá síť zařízení AP</small>
+                </td>
+                {if $blok}
+                    {var $drzitel = $drzitele[$blok->Ap_id ?? $blok->Uzivatel_id]}
+                    <td><strong>obsazený</strong></td>
+                    <td><a n:tag-if="$drzitel['odkaz'] !== null" href="{$drzitel['odkaz']}">{$drzitel['nazev']}</a></td>
+                    <td>{if $blok->Ap_id !== null || $drzitel['odkaz'] !== null}{$blok->popis}{/if}</td>
+                {else}
+                    <td><span class="ipv6-free">volný</span></td><td></td><td></td>
+                {/if}
+            </tr>
+        {/foreach}
+        </tbody>
+    </table>
+</div>
+{/block}

@@ -1,5 +1,6 @@
 # DEVELOPEMENT
 parameters:
+	ipv6PovoleneRozsahy!: ['2001:db8::/32']
 	maternaMexUser: 'xxx'
 	maternaMexPass: 'yyy'
 	https: false

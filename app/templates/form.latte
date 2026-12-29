@@ -13,7 +13,9 @@
                     <th>{label $field /}<span n:if="$field->required" class="required-badge" aria-hidden="true">povinné</span></th>
                     <td>{input $field} <span n:if="$field->getErrors()" class="text-danger">{inputError $field}</span></td>
                 </tr>
-                {if $group->getOption('dynamicContainer')}
+                {if $group->getOption('dynamicContainer') === 'ipv6'}
+                    {include 'ipv6form.latte', component => $form['ipv6']}
+                {elseif $group->getOption('dynamicContainer')}
                     {include 'dynamic.latte', recordTemplate => 'ipform.latte', component => $form[$group->getOption('dynamicContainer')]}
                 {/if}
             </table>
@@ -34,6 +36,9 @@
                     {include 'dynamic.latte', recordTemplate => 'ipform.latte', component => $component}
                 {elseif $component->name =='subnet'}
                     {include 'dynamic.latte', recordTemplate => 'subnetform.latte', component => $component}
+                {elseif $component->name === 'ipv6'}
+                    <tr><th colspan="2">IPv6</th></tr>
+                    {include 'ipv6form.latte', component => $component}
                 {elseif $component->name =='apiKlic'}
                     {include 'dynamic.latte', recordTemplate => 'apiklicform.latte', component => $component}
                 {else}

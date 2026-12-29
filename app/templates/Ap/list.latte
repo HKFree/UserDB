@@ -2,6 +2,9 @@
 {block content}
 <h3 n:ifset="$oblast">oblast {$oblast}</h3>
 {$table}
+{ifset $ipv6}
+    {include '../ipv6Rozsahy.latte', jeAp => false}
+{/ifset}
 
 <br>
 <h4>Správci oblasti</h4>
