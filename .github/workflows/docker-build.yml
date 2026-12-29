@@ -1,6 +1,6 @@
 name: Docker image build
 
-# Only verifies that the application image builds from the Dockerfile.
+# Verifies that the application image builds from the Dockerfile and holds no development packages.
 # The image is not pushed anywhere and nothing is deployed.
 on:
   pull_request:
@@ -19,5 +19,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # A developer builds the image in a checkout with vendor/. If any of it got into the image, the last step fails.
+      - name: Put a vendor directory with a development package into the checkout
+        run: |
+          mkdir -p vendor/nette/tester
+          echo '<?php fwrite(STDERR, "The autoloader comes from the checkout.\n"); exit(1);' > vendor/autoload.php
       - name: Build image from Dockerfile
         run: docker build . --tag userdb:ci
+      - name: Check the packages and the console of the image
+        run: scripts/userdb_production_image_check.sh userdb:ci
