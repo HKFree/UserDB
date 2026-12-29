@@ -82,7 +82,7 @@ class UzivatelskeKonto extends Table
             $podminky['datum >='] = $od;
         }
         // FIELD() vrací pořadí typu v seznamu, MIN() tak vybere první způsob aktivace člena v měsíci.
-        return array_values($this->getConnection()->query(
+        return $this->getConnection()->query(
             'SELECT rok, mesic, SUM(zpusob = 1) AS automatem, SUM(zpusob = 2) AS rucne, SUM(zpusob = 3) AS castecne
             FROM (
                 SELECT YEAR(datum) AS rok, MONTH(datum) AS mesic, MIN(FIELD(TypPohybuNaUctu_id, ?, ?, ?)) AS zpusob
@@ -96,7 +96,7 @@ class UzivatelskeKonto extends Table
             self::AKTIVACE_RUCNI,
             self::AKTIVACE_CASTECNA,
             $podminky,
-        )->fetchAll());
+        )->fetchAll();
     }
 
     /** @param array<array-key, mixed> $by */

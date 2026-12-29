@@ -48,7 +48,7 @@
 		"nette/bootstrap": "~3.2.0",
 		"latte/latte": "~2.5",
 		"nette/security": "~3.2.0",
-		"nette/database": "~3.2.0",
+		"nette/database": "~3.2.11",
 		"nette/mail": "~4.0.0",
 		"nette/utils": "~4.0.5",
 		"kdyby/forms-replicator": "dev-master#5a71bc343d5d0a2e183ee8dc6b0b4dc645955030",

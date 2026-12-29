@@ -231,3 +231,15 @@ není vidět. Ověřeno 20. 11. 2026 nad Nette Application 3.2.6, Nette Tester 2
   Ověřeno 14. 12. 2026 v `MultiChoiceControl` z `composer.lock` a v `ApRecipientsPresenterTest`.
   **Why:** Odeslání jen části výběru může vypadat jako úspěšné odeslání všem vybraným.
   **How to apply:** Testuj současně platnou a nepovolenou volbu a ověř, že se neprovede ani platná část.
+
+## Snímky stavu testovacích dvojníků
+
+**Why:** V nette/database 3.2.11 drží i líné spojení v `Connection::$rowNormalizer`
+objekt `Closure`. Serializace celého `RecordingSmsSender` proto selže přes jeho
+závislost na `OfflineDatabase`, i když se k databázi nepřipojí.
+
+**How to apply:** Ve snímku porovnávej zaznamenaná volání. Když dvojník začne
+evidovat další vedlejší účinek, zahrň ho do `PermissionScenario::snapshot()`.
+
+Ověřeno 29. 12. 2026 v konstruktoru `Connection` a ve Floxu příkazem
+`vendor/bin/tester -C tests` (14 selhání při serializaci, po úpravě prošlo 216 testů).

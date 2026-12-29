@@ -37,7 +37,7 @@ class cc extends Table
     private function getOverview(int|string|null $userId): array {
         // Zachovává pravidla původního přehledu: nový člen může mít i neschválený či prošlý
         // záznam CC. V takovém případě se stále zobrazují data tohoto záznamu.
-        return array_values($this->getConnection()->query(<<<'SQL'
+        return $this->getConnection()->query(<<<'SQL'
             SELECT DISTINCT
                 U.id AS id,
                 CASE WHEN CC.id IS NOT NULL THEN CC.plati_od ELSE U.zalozen END AS plati_od,
@@ -76,6 +76,6 @@ class cc extends Table
                     THEN U.zalozen BETWEEN CURDATE() - INTERVAL 7 DAY AND NOW()
                 ELSE U.zalozen BETWEEN CAST(DATE_FORMAT(NOW(), '%Y-%m-01') AS DATE) AND NOW()
             END
-            SQL, $userId, $userId)->fetchAll());
+            SQL, $userId, $userId)->fetchAll();
     }
 }

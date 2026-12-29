@@ -6,7 +6,7 @@
 - [Vývoj ve více worktrees](userdb_flox_worktrees.md) - izolace databází, běhových souborů a další závislosti lokálního vývoje.
 - [Worktrees v Orce](userdb_orca_worktrees.md) - chování orca.yaml při založení worktree a jak jeho změnu vyzkoušet.
 - [Kontroly OpenSpec](userdb_openspec.md) - jak rozlišit hotový návrh, splněné úkoly a prázdnou validaci.
-- [Testy](userdb_tests.md) - nástrahy testovacího kontejneru, testovací DB z migrací, presenterů, DomQuery a měření pokrytí.
+- [Testy](userdb_tests.md) - nástrahy testovacího kontejneru, testovací DB z migrací, presenterů, serializace testovacích dvojníků, DomQuery a měření pokrytí.
 - [Testy v prohlížeči](userdb_e2e.md) - nástrahy Playwright testů hlavních postupů, předčasně ukončená aktivace Floxu a stránky závislé na odpojené službě.
 - [Regresní testy SMS](userdb_sms_tests.md) - bezpečné testování bez externí brány a nástrahy starého SMS senderu.
 - [Zprávy účastníkům a interní zprávy](userdb_historie_komunikace.md) - proč role adresáta při odeslání rozhoduje o zápisu do historie.
