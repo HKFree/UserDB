@@ -5,7 +5,7 @@
 - [Konfigurace databázového serveru](userdb_database_server.md) - konfigurace dodaná zadavatelem jako podklad pro práci s DB.
 - [Vývoj ve více worktrees](userdb_flox_worktrees.md) - izolace databází, běhových souborů a další závislosti lokálního vývoje.
 - [Worktrees v Orce](userdb_orca_worktrees.md) - chování orca.yaml při založení worktree a jak jeho změnu vyzkoušet.
-- [Kontroly OpenSpec](userdb_openspec.md) - jak rozlišit hotový návrh, splněné úkoly a prázdnou validaci.
+- [Kontroly OpenSpec](userdb_openspec.md) - jak rozlišit hotový návrh, splněné úkoly a prázdnou validaci, účel nové specifikace při archivaci.
 - [Testy](userdb_tests.md) - nástrahy testovacího kontejneru, testovací DB z migrací, presenterů, serializace testovacích dvojníků, DomQuery a měření pokrytí.
 - [Testy v prohlížeči](userdb_e2e.md) - nástrahy Playwright testů hlavních postupů, předčasně ukončená aktivace Floxu a stránky závislé na odpojené službě.
 - [Regresní testy SMS](userdb_sms_tests.md) - bezpečné testování bez externí brány a nástrahy starého SMS senderu.
@@ -25,3 +25,4 @@
 - [Formuláře s přidávanými řádky](userdb_form_replicator.md) - rozsah validace tlačítek Přidat a Odstranit, čtení hodnot v továrně řádku, nástrahy testů a prohlídky.
 - [Grafy a aktivace členů](userdb_grafy.md) - pasti Rickshaw a d3 2.5, dotyk v grafech, typy pohybů při počítání aktivních členů.
 - [Winbox](userdb_winbox.md) - handler odkazu winbox: je v HKFree/winbox-uri-handler, co umí Winbox 4 sám, jak tlačítko vyzkoušet.
+- [Hesla ve formulářích](userdb_hesla.md) - vliv pravidel délky a ořezávání mezer v Nette na přesné zadání hesla.

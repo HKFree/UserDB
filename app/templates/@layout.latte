@@ -32,11 +32,11 @@
 
         <link rel="stylesheet" media="screen,projection,tv" href="{$basePath}/css/grido.css">
         <link rel="stylesheet" media="screen,projection,tv" href="{$basePath}/css/theme.css?v12">
-        <link rel="stylesheet" media="screen,projection,tv" href="{$basePath}/css/screen.css?v66">
+        <link rel="stylesheet" media="screen,projection,tv" href="{$basePath}/css/screen.css?v67">
         <link rel="stylesheet" media="screen,projection,tv" href="{$basePath}/css/jquery.bonsai.css">
         <link rel="stylesheet" media="print" href="{$basePath}/css/print.css">
         <link rel="shortcut icon" href="{$basePath}/favicon.ico">
-        <script src="{$basePath}/js/main.js?v37"></script>
+        <script src="{$basePath}/js/main.js?v38"></script>
 	{block head}{/block}
     {import 'spolekdruzstvo.latte'}
 </head>
@@ -115,6 +115,7 @@
                         <button n:foreach="$vzhledVolby as $volba => $popisek" type="button" role="radio" class="theme-option" data-theme-choice="{$volba}" aria-checked="{$volba === $vzhledVolba ? 'true' : 'false'}" tabindex="{$volba === $vzhledVolba ? 0 : -1}"><i n:class="fa, $volba === light ? fa-sun-o : ($volba === dark ? fa-moon-o : fa-adjust)" aria-hidden="true"></i> {$popisek}</button>
                     </li>
                     <li role="separator" class="divider"></li>
+                    <li n:if="$user->isLoggedIn()"><a n:href="ZmenaHesla:default id => null"><i class="fa fa-key" aria-hidden="true"></i> Změnit heslo</a></li>
                     <li><a href="{link Sprava:logout id=>null}">Odhlášení</a></li>
                 </ul>
             </li>

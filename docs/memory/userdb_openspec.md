@@ -14,3 +14,9 @@ Ověřeno 14. 12. 2026 s OpenSpec 2.3.0 ve Floxu.
 - V prázdném projektu skončil `openspec validate --specs --strict` s kódem 0
   a zprávou `No items found to validate.` Při kontrole po archivaci ověř
   ve výstupu i název očekávané specifikace.
+- Při archivaci nové oblasti bez vlastní sekce `## Purpose` vytvořil příkaz
+  `openspec archive zmena-vlastniho-hesla --yes` v platné specifikaci zástupný
+  text. **Why:** Před archivací prošel návrh přísnou validací, po archivaci
+  `openspec validate --all --strict` zástupný text odmítl. **How to apply:**
+  Při zakládání specifikace zkontroluj účel a doplň ho přímo do platné
+  specifikace. Ověřeno 29. 12. 2026 ve Floxu, po doplnění prošly všechny tři oblasti.

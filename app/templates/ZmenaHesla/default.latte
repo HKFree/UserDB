@@ -1,0 +1,30 @@
+{block content}
+
+<div class="password-change">
+    <h1 n:block="title">Změnit heslo</h1>
+    <p><strong>{$user->getIdentity()->getNick()}</strong> · UID {$user->getIdentity()->getUid()}</p>
+
+    {* netteForms.js ořezává mezery i u hesel, proto všechna tři pole ověřuje server. *}
+    <form n:name="hesloForm" novalidate>
+        <div n:if="$form->hasErrors()" class="alert alert-danger" role="alert">
+            <div n:foreach="$form->getErrors() as $chyba">{$chyba}</div>
+        </div>
+        {* Správce hesel může přiřadit nové heslo k účtu. Server tento údaj nečte. *}
+        <input type="text" name="username" autocomplete="username" value="{$user->getIdentity()->getUid()}" aria-label="UID" hidden>
+        <div n:foreach="['soucasne', 'nove', 'znovu'] as $nazev" class="form-group">
+            {var $pole = $form[$nazev]}
+            {label $pole /}
+            <div class="input-group">
+                {input $pole, class => 'form-control'}
+                <span class="input-group-btn">
+                    <button type="button" class="btn btn-default" aria-controls="{$pole->getHtmlId()}" aria-label="Zobrazit heslo – {$pole->caption}" aria-pressed="false" title="Zobrazit heslo">
+                        <i class="fa fa-eye fa-fw" aria-hidden="true"></i>
+                    </button>
+                </span>
+            </div>
+            <p n:if="$nazev === 'nove'" id="delka-hesla" class="help-block">12 až 50 znaků</p>
+        </div>
+        {input save, class => 'btn btn-primary'}
+        <a n:href="Homepage:default id => null" class="btn btn-default">Zrušit</a>
+    </form>
+</div>

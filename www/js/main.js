@@ -36,6 +36,15 @@ $(document).ready(function () {
         }
     });
 
+    $('.password-change button[aria-controls]').on('click', function () {
+        var input = document.getElementById(this.getAttribute('aria-controls'));
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        this.setAttribute('aria-pressed', String(show));
+        this.title = show ? 'Skrýt heslo' : 'Zobrazit heslo';
+        $(this).find('i').toggleClass('fa-eye', !show).toggleClass('fa-eye-slash', show);
+    });
+
     // Vzhled (svetly, tmavy, podle systemu): volba v cookie, prepnuti hned bez nacteni stranky.
     // Server ji cte v BasePresenter, vzhled podle systemu rozhoduje skript v hlavicce @layout.latte.
     var root = document.documentElement;
