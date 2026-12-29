@@ -163,6 +163,18 @@ class Subnet extends Table
     }
 
     /**
+     * Subnety, do kterých IP adresa spadá, od nejširšího. Překrývající se subnety vrátí všechny.
+     * Hledá všechny masky /0 až /32; getSubnetOfIP() zůstává u /16 až /32.
+     *
+     * @return list<Nette\Database\Table\ActiveRow>
+     */
+    public function getSubnetyObsahujiciIp(string $ip): array {
+        $subnety = array_values($this->findAll()->where('subnet', $this->genSubnets($ip, 0))->fetchAll());
+        usort($subnety, fn (Nette\Database\Table\ActiveRow $a, Nette\Database\Table\ActiveRow $b): int => $this->parseSubnet($a->subnet)['cidr'] <=> $this->parseSubnet($b->subnet)['cidr']);
+        return $subnety;
+    }
+
+    /**
      * Funkce která ze stringu ve tvaru x.y.z.w/c rozparsuje položky
      *
      * Vrací pole
@@ -191,19 +203,20 @@ class Subnet extends Table
     /**
      * Generuje všechny možné subnety k IP adrese
      *
-     * Tvoří /16 až /32, víc není snad potřeba.
-     * Používá se k dotazům do DB v getSubnetOfIP()
+     * Bez druhého parametru tvoří /16 až /32, víc není snad potřeba.
+     * Používá se k dotazům do DB v getSubnetOfIP() a getSubnetyObsahujiciIp()
      *
      * @param string $ip IP adresa
+     * @param int $nejsirsiMaska Nejkratší maska, kterou ještě vytvoří
      * @return string[] Subnety
      */
-    private function genSubnets($ip) {
+    private function genSubnets($ip, int $nejsirsiMaska = 16) {
         $lip = ip2long($ip);
         if ($lip === false) {
             return [];
         }
         $subnets = array();
-        for ($mask = 32; $mask >= 16; $mask--) {
+        for ($mask = 32; $mask >= $nejsirsiMaska; $mask--) {
             $lmask = pow(2, 32 - $mask);
             $subnet = long2ip((int) (floor($lip / $lmask) * $lmask));
             $subnets[] = $subnet."/".$mask;

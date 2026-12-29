@@ -1,0 +1,25 @@
+{block content}
+<div class="dalsi-ip dalsi-ip-zaznam">
+    <h3 n:block="title">{if $zaznam !== null}Úprava IP adresy v evidenci{else}Nová IP adresa v evidenci{/if}</h3>
+    <p class="dalsi-ip-uvod">Zapište adresu serveru nebo služby, která nepatří žádnému účastníkovi ani AP, a k čemu slouží.</p>
+
+    <form n:name="dalsiIpForm" class="dalsi-ip-form">
+        <div n:if="$form->hasErrors()" class="alert alert-danger" role="alert">
+            <div n:foreach="$form->getErrors() as $chyba">{$chyba}</div>
+        </div>
+        <div class="form-group">
+            {label ip_adresa /}<span class="required-badge" aria-hidden="true">povinné</span>
+            {input ip_adresa class => 'form-control dalsi-ip-pole-adresa'}
+        </div>
+        <div class="form-group">
+            {label ucel /}<span class="required-badge" aria-hidden="true">povinné</span>
+            {input ucel class => 'form-control', aria-describedby => 'dalsi-ip-ucel-napoveda'}
+            <p class="help-block" id="dalsi-ip-ucel-napoveda">Krátce a srozumitelně, nejvýše 255 znaků. Účel uvidí každý, kdo adresu vyhledá.</p>
+        </div>
+        <div class="dalsi-ip-form-akce">
+            {input save}
+            <a n:href="default id => null" class="btn btn-default">Zpět do evidence</a>
+        </div>
+    </form>
+</div>
+{/block}

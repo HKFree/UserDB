@@ -163,6 +163,7 @@ final class MemberEditPresenterTest extends DatabaseTestCase
             'range' => [['iprange' => '10.0.0.1-invalid'], [], '', 'IP rozsah není validní!'],
             'IPv4' => [[], [], 'invalid', 'IP adresa 999.1.2.3 není validní IPv4 adresa!'],
             'occupied IP' => [[], [], 'occupied', 'IP adresa 10.107.240.2 již  v databázi existuje!'],
+            'IP from the registry of other IP addresses' => [[], [], 'registry', 'IP adresa 10.107.240.9 je zapsaná v Evidenci dalších IP adres (nabídka Nástroje). Najdete ji horním hledáním. Sem ji zapíšete, až ji z evidence smažete.'],
             'duplicate IP' => [[], [], 'duplicate', 'IP adresa 10.107.240.3 je v tomto formuláři vícekrát!'],
             'IPv4 with whitespace' => [[], [], 'invalid padded', 'IP adresa 999.1.2.3 není validní IPv4 adresa!'],
             'occupied IP with whitespace' => [[], [], 'occupied padded', 'IP adresa 10.107.240.2 již  v databázi existuje!'],
@@ -184,10 +185,12 @@ final class MemberEditPresenterTest extends DatabaseTestCase
         $this->fixtures->ipAddress($this->member->id, '10.107.240.1', ['hostname' => 'unchanged']);
         $other = $this->fixtures->member($this->member->Ap_id);
         $this->fixtures->ipAddress($other->id, '10.107.240.2');
+        $this->fixtures->insert('DalsiIPAdresa', ['ip_adresa' => '10.107.240.9', 'ucel' => 'Server dohledu', 'zmeneno' => '2026-12-01 10:30:00']);
         $post = $this->post($changes);
         if ($ipCase !== '') {
             $addresses = match ($ipCase) {
                 'invalid' => ['999.1.2.3'], 'occupied' => ['10.107.240.2'], 'duplicate' => ['10.107.240.3', '10.107.240.3'],
+                'registry' => [' 10.107.240.9 '],
                 'invalid padded' => [' 999.1.2.3 '], 'occupied padded' => [' 10.107.240.2 '],
                 'duplicate padded' => ['10.107.240.3', "10.107.240.3\t"],
                 default => throw new \LogicException($ipCase),
@@ -274,6 +277,16 @@ final class MemberEditPresenterTest extends DatabaseTestCase
         $result = $this->submit($post);
         $this->assertValidation($result, 'Seznam IP adres se mezitím změnil. Obnovte stránku a úpravu opakujte.');
         Assert::same($before, $this->snapshot());
+    }
+
+    public function testRangeSkipsAddressFromTheRegistryOfOtherIpAddresses(): void {
+        // #387: like an address of another member, the range leaves out an address kept in the registry.
+        $this->fixtures->insert('DalsiIPAdresa', ['ip_adresa' => '10.107.243.11', 'ucel' => 'Server dohledu', 'zmeneno' => '2026-12-01 10:30:00']);
+
+        $result = $this->submit($this->post(['iprange' => '10.107.243.10-10.107.243.12']));
+
+        PermissionScenario::assertRedirect($result, 'uzivatel/show/' . $this->member->id);
+        Assert::same(['10.107.243.10', '10.107.243.12'], array_values($this->database->table('IPAdresa')->where('Uzivatel_id', $this->member->id)->order('ip_adresa')->fetchPairs('id', 'ip_adresa')));
     }
 
     /** @return array<string, array{array<string, mixed>, list<string>}> */

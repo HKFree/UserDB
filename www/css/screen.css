@@ -3824,3 +3824,72 @@ details.kn-zprava[open] .fa-chevron-right { transform: rotate(90deg); }
         color: inherit;
     }
 }
+
+/* Evidence dalších IP adres (Nástroje): seznam, formulář záznamu a potvrzení smazání. */
+.dalsi-ip-uvod {
+    max-width: 720px;
+    margin-bottom: 16px;
+    color: var(--udb-text-666666);
+}
+
+/* Dlouhý účel se zalomí, i když je bez mezer, a nerozšíří stránku ani na telefonu. */
+.dalsi-ip .grid-cell-ucel,
+.dalsi-ip-detail dd,
+.ip-neevidovana {
+    overflow-wrap: anywhere;
+}
+
+.dalsi-ip .grid-cell-ucel {
+    min-width: 180px;
+}
+
+.dalsi-ip td.actions,
+.dalsi-ip .grid-cell-zmeneno {
+    white-space: nowrap;
+}
+
+.dalsi-ip-zaznam {
+    max-width: 640px;
+}
+
+.dalsi-ip-form .form-control {
+    max-width: 100%;
+}
+
+.dalsi-ip-pole-adresa {
+    width: 220px;
+}
+
+.dalsi-ip-detail {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 8px 16px;
+    margin-bottom: 0;
+}
+
+.dalsi-ip-form-akce {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 32px;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--udb-line-dddddd);
+}
+
+.ip-neevidovana > :last-child {
+    margin-bottom: 0;
+}
+
+.ip-neevidovana .btn {
+    margin-top: 6px;
+}
+
+/* Přehled subnetu: označení adresy z evidence zůstane na jednom řádku jako UID a nick vedle něj. */
+.subnet-dalsi-ip {
+    white-space: nowrap;
+}
+
+/* V tmavém vzhledu dědí odkaz v upozornění barvu textu; podtržení ho odliší v obou vzhledech. */
+.ip-neevidovana a:not(.btn) {
+    text-decoration: underline;
+}

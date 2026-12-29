@@ -19,12 +19,14 @@ class SubnetPresenter extends BasePresenter
     private Model\IPAdresa $ipAdresa;
     private Model\AP $ap;
     private Model\Subnet $subnet;
+    private Model\DalsiIPAdresa $dalsiIpAdresa;
 
-    public function __construct(Model\Subnet $subnet, Model\IPAdresa $ipAdresa, Model\AP $ap) {
+    public function __construct(Model\Subnet $subnet, Model\IPAdresa $ipAdresa, Model\AP $ap, Model\DalsiIPAdresa $dalsiIpAdresa) {
         parent::__construct();
         $this->ipAdresa = $ipAdresa;
         $this->ap = $ap;
         $this->subnet = $subnet;
+        $this->dalsiIpAdresa = $dalsiIpAdresa;
     }
 
     public function renderOverview(): void {
@@ -80,6 +82,7 @@ class SubnetPresenter extends BasePresenter
             }
 
             $existujiciIP = $this->ipAdresa->getSeznamIPAdresZacinajicich($targetSubnet);
+            $dalsiIP = $this->dalsiIpAdresa->najdiZacinajici($targetSubnet);
 
             $adresyTab = Html::el('table')->setClass('table table-striped');
 
@@ -140,12 +143,19 @@ class SubnetPresenter extends BasePresenter
                     $wewimoLink = $this->getWewimoLinkFromIpAddress($ip);
                     $tr = $this->ipAdresa->addIPTableRow($ip, false, $adresyTab, $subnetInfo, null, $wewimoLink, null, false, array($this, "linker"));
                 } else {
-                    // nevyuzita IP
-                    $tr = $this->ipAdresa->addIPTableRow(null, false, $adresyTab, array(
+                    // nevyuzita IP, nebo adresa z Evidence dalších IP adres
+                    $radek = array(
                         'ipAdresa' => $ipAdresa,
                         'rowClass' => $networkBroadcastAddrClass,
                         'ipTitle' => $ipAdresaTitle,
-                    ));
+                    );
+                    if (array_key_exists($ipAdresa, $dalsiIP)) {
+                        $radek['dalsiIp'] = array(
+                            'ucel' => $dalsiIP[$ipAdresa]->ucel,
+                            'link' => $this->link('DalsiIp:default', array('id' => null, 'search' => $ipAdresa)),
+                        );
+                    }
+                    $tr = $this->ipAdresa->addIPTableRow(null, false, $adresyTab, $radek);
                 }
 
                 if (array_key_exists($i, $networks)) {

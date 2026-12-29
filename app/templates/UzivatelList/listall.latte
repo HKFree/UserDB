@@ -8,6 +8,25 @@
     <a href="{link UzivatelList:listall}" class="btn btn-default btn-xs" role="button"><i class="fa fa-times" aria-hidden="true"></i> Zrušit hledání</a></p>
 
 {/if}
+{if $neevidovanaIp !== null}
+  <div class="alert alert-info ip-neevidovana">
+    <p><strong>IP adresa <code>{$neevidovanaIp['adresa']}</code> není v UserDB evidovaná.</strong>
+      Není zapsaná u žádného účastníka ani AP a není ani v <a n:href="DalsiIp:default id => null">Evidenci dalších IP adres</a>.</p>
+    {if count($neevidovanaIp['subnety']) === 0}
+      <p>Nespadá do žádného subnetu, který UserDB zná.</p>
+    {elseif count($neevidovanaIp['subnety']) === 1}
+      <p>Spadá do subnetu {include subnetNeevidovaneIp, subnet => $neevidovanaIp['subnety'][0]}.</p>
+    {else}
+      <p>Spadá do více subnetů:</p>
+      <ul>
+        <li n:foreach="$neevidovanaIp['subnety'] as $subnet">{include subnetNeevidovaneIp, subnet => $subnet}</li>
+      </ul>
+    {/if}
+    <p n:if="$neevidovanaIp['smiZapsat']">
+      <a n:href="DalsiIp:edit id => null, ip => $neevidovanaIp['adresa']" class="btn btn-primary btn-sm" role="button"><i class="fa fa-plus" aria-hidden="true"></i> Zapsat do evidence dalších IP adres</a>
+    </p>
+  </div>
+{/if}
 {* Tabulka se vykreslí první: až potom zná počet po použití filtrů, který ukazuje řádek filtrů nad ní. *}
 {capture $tabulkaClenu}{control grid}{/capture}
 <div class="member-list">
@@ -36,3 +55,6 @@
 {import '../pinger.latte'}
 {include listPinger}
 {/block}
+
+{* Na jednom řádku: konec řádku uvnitř bloku by se vypsal jako mezera před tečkou věty. *}
+{define subnetNeevidovaneIp}{var $apSubnetu = $subnet->ref('Ap')}<a href="{$neevidovanaIp['odkazNaSubnet']}">{$subnet->subnet}</a>{if $subnet->popis !== null && $subnet->popis !== ''} ({$subnet->popis}){/if}{if $apSubnetu !== null} na AP <a n:href="Ap:show id => $apSubnetu->id">{$apSubnetu->jmeno}</a>{/if}{/define}

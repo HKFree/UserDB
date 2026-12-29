@@ -28,13 +28,19 @@ class UzivatelListPresenter extends BasePresenter
     private Model\Uzivatel $uzivatel;
     private Model\AP $ap;
     private Model\UzivatelListGrid $tabulkaUzivatelu;
+    private Model\IPAdresa $ipAdresa;
+    private Model\DalsiIPAdresa $dalsiIpAdresa;
+    private Model\Subnet $subnet;
 
-    public function __construct(Model\UzivatelListGrid $ULGrid, Model\CestneClenstviUzivatele $cc, Model\Uzivatel $uzivatel, Model\AP $ap) {
+    public function __construct(Model\UzivatelListGrid $ULGrid, Model\CestneClenstviUzivatele $cc, Model\Uzivatel $uzivatel, Model\AP $ap, Model\IPAdresa $ipAdresa, Model\DalsiIPAdresa $dalsiIpAdresa, Model\Subnet $subnet) {
         parent::__construct();
         $this->cestneClenstviUzivatele = $cc;
         $this->uzivatel = $uzivatel;
         $this->ap = $ap;
         $this->tabulkaUzivatelu = $ULGrid;
+        $this->ipAdresa = $ipAdresa;
+        $this->dalsiIpAdresa = $dalsiIpAdresa;
+        $this->subnet = $subnet;
     }
 
     public function renderList(): void {
@@ -90,7 +96,29 @@ class UzivatelListPresenter extends BasePresenter
         $this->template->vidiUdajeClenu = $vidiUdajeClenu;
         $this->template->fullnotes = $this->fullnotes;
         $this->template->search = $this->hledanyText;
+        $this->template->neevidovanaIp = $this->neevidovanaIp();
         $this->template->cipyStitku = $this->tabulkaUzivatelu->cipyStitku($this->tabulka());
+    }
+
+    /**
+     * Hledaná IPv4 adresa, kterou UserDB nezná: není u účastníka, u AP ani v Evidenci dalších IP adres.
+     * Hledaný text přichází z adresy stránky a může mít na okrajích mezery.
+     *
+     * @return array{adresa: string, subnety: list<Nette\Database\Table\ActiveRow>, odkazNaSubnet: string, smiZapsat: bool}|null
+     */
+    private function neevidovanaIp(): ?array {
+        $adresa = self::oriznoutRadek($this->hledanyText);
+        if ($this->ipAdresa->validateIP($adresa) === false
+            || $this->ipAdresa->findIp(['ip_adresa' => $adresa]) !== null
+            || $this->dalsiIpAdresa->najdiPodleAdresy($adresa) !== null) {
+            return null;
+        }
+        return [
+            'adresa' => $adresa,
+            'subnety' => $this->subnet->getSubnetyObsahujiciIp($adresa),
+            'odkazNaSubnet' => $this->getSubnetLinkFromIpAddress($adresa),
+            'smiZapsat' => $this->dalsiIpAdresa->smiUpravovat($this->getUser()),
+        ];
     }
 
     /** Hlavní tabulka stránky; filtry nad ní kreslí šablona. */

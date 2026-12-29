@@ -1,0 +1,21 @@
+{block content}
+<div class="dalsi-ip">
+    <h3 n:block="title">Evidence dalších IP adres</h3>
+    <p class="dalsi-ip-uvod">Adresy serverů a služeb, které nepatří žádnému účastníkovi ani AP. U každé je zapsáno, k čemu slouží, a najde ji i horní hledání.</p>
+
+    <p n:if="$hledanaAdresa !== null">Hledaná IP adresa: <code>{$hledanaAdresa}</code>
+        <a n:href="default id => null" class="btn btn-default btn-xs" role="button"><i class="fa fa-times" aria-hidden="true"></i> Zrušit hledání</a></p>
+
+    <p n:if="$smiUpravovat">
+        <a n:href="edit id => null" class="btn btn-primary btn-sm" role="button"><i class="fa fa-plus" aria-hidden="true"></i> Přidat IP adresu</a>
+    </p>
+
+    {if $pocetZaznamu === 0}
+        <p class="alert alert-info">{if $hledanaAdresa !== null}IP adresa {$hledanaAdresa} v evidenci není.{else}Zatím tu není žádná IP adresa.{/if}</p>
+    {else}
+        <div class="table-responsive">
+            {control grid}
+        </div>
+    {/if}
+</div>
+{/block}

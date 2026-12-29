@@ -114,7 +114,7 @@ final class DemoDataPresenterTest extends TestCase
         };
         // Only the explicitly guarded, dedicated demo test database is rebuilt.
         (new Runner($driver, $printer))->run(Runner::MODE_RESET, new DefaultConfiguration(TestEnvironment::ROOT . '/db', $driver, true));
-        Assert::same(17, $adapter->scenarioFiles);
+        Assert::same(18, $adapter->scenarioFiles);
         Assert::true($adapter->scenarioStatements >= 70);
         $files = glob(TestEnvironment::ROOT . '/db/{structures,basic-data,dummy-data}/*.sql', GLOB_BRACE);
         Assert::same(count($files === false ? [] : $files), $connection->fetchField('SELECT COUNT(*) FROM migrations WHERE ready = 1'));
@@ -527,6 +527,36 @@ final class DemoDataPresenterTest extends TestCase
         Assert::same(['error' => 'Brána pro tuto IP není v databázi!'], $missing->json);
         $arp = $this->presenters->ui(1, 'AjaxApi', ['action' => 'getIpDetails', 'ip' => '89.248.240.20']);
         Assert::same('89.248.255.254', $arp->json['gateway']);
+        $this->assertOtherIpRegistry();
+    }
+
+    /** Evidence dalších IP adres (#387): the records and one address for each state of the top search named in the catalog. */
+    private function assertOtherIpRegistry(): void {
+        $registry = $this->page('DalsiIp', 'default');
+        Assert::same(['192.0.2.50', '192.0.2.100', '198.51.100.60', '198.51.100.254'], $this->values($registry, '//td[@class="grid-cell-ip_adresa"]'));
+        Assert::same(255, mb_strlen($this->values($registry, '//tr[@class="grid-row-20002"]/td[@class="grid-cell-ucel"]')[0]));
+        // The author of this record no longer exists.
+        Assert::same(['neznámý'], $this->values($registry, '//tr[@class="grid-row-20003"]/td[@class="grid-cell-zmenil"]'));
+        foreach (['192.0.2' => ['192.0.2.50', '192.0.2.100'], '198.51.100' => ['198.51.100.60', '198.51.100.254']] as $prefix => $addresses) {
+            Assert::same(
+                array_map(static fn (string $address): string => 'highlightable-ip' . $address, $addresses),
+                $this->values($this->page('Subnet', 'detail', $prefix), '//tr[td/a[normalize-space()="Další IP adresa"]]/@id'),
+            );
+        }
+        $found = $this->presenters->ui(1, 'Homepage', method: 'POST', post: ['_do' => 'searchForm-submit', 'search' => '192.0.2.50', 'send' => 'Vyhledat']);
+        Assert::same('http://localhost/userdb/dalsi-ip/?search=192.0.2.50', $found->redirectUrl);
+
+        $results = fn (string $address): string => $this->text($this->page('UzivatelList', 'listall', null, ['search' => $address]));
+        Assert::contains('IP adresa 192.0.2.200 není v UserDB evidovaná.', $results('192.0.2.200'));
+        Assert::contains('Spadá do subnetu 192.0.2.0/24 (Demo úplná /24) na AP Demo malé AP.', $results('192.0.2.200'));
+        Assert::contains('Nespadá do žádného subnetu, který UserDB zná.', $results('198.51.100.253'));
+        Assert::contains(
+            'Spadá do více subnetů: 10.220.0.0/24 (Demo vnější subnet) na AP Demo vnořené subnety 10.220.0.64/26 (Demo vnitřní subnet) na AP Demo vnořené subnety',
+            $results('10.220.0.70'),
+        );
+        foreach (['203.0.113.20', '192.0.2.1', '192.0.2.50'] as $recorded) {
+            Assert::notContains('není v UserDB evidovaná', $results($recorded));
+        }
     }
 
     private function assertAdministration(): void {

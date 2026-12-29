@@ -38,6 +38,8 @@ abstract class BasePresenter extends Nette\Application\UI\Presenter
 
     private Model\Uzivatel $uzivatelModel;
 
+    private Model\DalsiIPAdresa $evidenceDalsichIp;
+
     public function inject(Model\Oblast $oblast, Model\SpravceOblasti $spravceOblasti, Model\AP $ap, IMailer $mailer, Settings $settings): void {
         $this->oblast = $oblast;
         $this->spravceOblasti = $spravceOblasti;
@@ -48,6 +50,10 @@ abstract class BasePresenter extends Nette\Application\UI\Presenter
 
     public function injectUzivatelModel(Model\Uzivatel $uzivatel): void {
         $this->uzivatelModel = $uzivatel;
+    }
+
+    public function injectEvidenceDalsichIp(Model\DalsiIPAdresa $evidenceDalsichIp): void {
+        $this->evidenceDalsichIp = $evidenceDalsichIp;
     }
 
     public function startup() {
@@ -229,6 +235,10 @@ abstract class BasePresenter extends Nette\Application\UI\Presenter
         $ap = $this->ap->findAPByIP($values->search)->fetch();
         if ($ap !== null) {
             $this->redirect('Ap:show', array('id' => $ap->id));
+        }
+        $dalsiIp = $this->evidenceDalsichIp->najdiPodleAdresy($values->search);
+        if ($dalsiIp !== null) {
+            $this->redirect('DalsiIp:default', array('search' => $dalsiIp->ip_adresa, 'id' => null));
         }
         $this->redirect('UzivatelList:listall', array('search' => $values->search, 'id' => null));
     }

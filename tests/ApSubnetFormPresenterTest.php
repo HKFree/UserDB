@@ -18,6 +18,9 @@ final class ApSubnetFormPresenterTest extends DatabaseTestCase
     /** Free text column of each row list, used to follow what the user typed into a row. */
     private const TYPED_COLUMNS = ['ip' => 'popis', 'subnet' => 'popis', 'apiKlic' => 'poznamka'];
 
+    /** #387: an address kept in the registry of other IP addresses cannot be given to an AP as well. */
+    private const REGISTRY_ERROR = 'IP adresa 192.0.2.78 je zapsaná v Evidenci dalších IP adres (nabídka Nástroje). Najdete ji horním hledáním. Sem ji zapíšete, až ji z evidence smažete.';
+
     /** What the user typed into the first row of each list before pressing a row button. */
     private const FIRST_ROW_TEXTS = ['ip' => 'Rozepsané IP', 'subnet' => 'Rozepsaný subnet', 'apiKlic' => 'Rozepsaný klíč'];
 
@@ -170,6 +173,7 @@ final class ApSubnetFormPresenterTest extends DatabaseTestCase
         return [
             'invalid address' => [['n1' => ['id' => '', 'ip_adresa' => ' 999.1.2.3 ']], 'IP adresa 999.1.2.3 není validní IPv4 adresa!'],
             'address used elsewhere' => [['n1' => ['id' => '', 'ip_adresa' => ' 192.0.2.77 ']], 'IP adresa 192.0.2.77 již  v databázi existuje!'],
+            'address from the registry of other IP addresses' => [['n1' => ['id' => '', 'ip_adresa' => ' 192.0.2.78 ']], self::REGISTRY_ERROR],
             'address twice in the form' => [
                 ['n1' => ['id' => '', 'ip_adresa' => '192.0.2.10'], 'n2' => ['id' => '', 'ip_adresa' => "192.0.2.10\t"]],
                 'IP adresa 192.0.2.10 je v tomto formuláři vícekrát!',
@@ -186,6 +190,7 @@ final class ApSubnetFormPresenterTest extends DatabaseTestCase
     public function testIpAddressIsCheckedWithoutSurroundingWhitespace(array $rows, string $error): void {
         $otherAp = $this->fixtures->ap($this->ap->Oblast_id);
         $this->fixtures->insert('IPAdresa', ['Ap_id' => $otherAp->id, 'ip_adresa' => '192.0.2.77']);
+        $this->fixtures->insert('DalsiIPAdresa', ['ip_adresa' => '192.0.2.78', 'ucel' => 'Server dohledu', 'zmeneno' => '2026-12-01 10:30:00']);
 
         $result = $this->submitRows('ip', $rows);
 
