@@ -6,6 +6,7 @@ namespace Test;
 
 use App\Model\AplikaceToken;
 use App\Model\Uzivatel;
+use App\Services\MailService;
 use Nette\Database\Table\ActiveRow;
 use Nette\Mail\SendException;
 use Nette\Security\AuthenticationException;
@@ -135,6 +136,10 @@ final class PasswordChangePresenterTest extends DatabaseTestCase
         Assert::null($message->getHeader('Cc'));
         Assert::null($message->getHeader('Bcc'));
         Assert::contains('Změna hesla', $message->getSubject() ?? '');
+        Assert::same('127.0.0.1', $log->ip_adresa);
+        Assert::contains('z IP adresy ' . $log->ip_adresa, $message->getBody());
+        Assert::contains('Pokud jste heslo neměnili, obraťte se ihned na představenstvo družstva.', $message->getBody());
+        Assert::notContains('mobilní aplikac', $message->getBody());
         $history = $this->requireRow($this->database->table('Komunikace')->fetch());
         Assert::same($admin->id, $history->Uzivatel_id);
         Assert::same($message->getBody(), $history->text);
@@ -143,6 +148,13 @@ final class PasswordChangePresenterTest extends DatabaseTestCase
                 Assert::notContains($secret, $message->getSubject() . $message->getBody());
             }
         }
+    }
+
+    public function testNotificationWithoutRemoteAddress(): void {
+        $account = $this->database->fetch('SELECT id, email FROM Uzivatel WHERE id = ?', $this->account->id);
+        Assert::true($account !== null);
+        $this->container->getByType(MailService::class)->oznamZmenuHesla($account, null);
+        Assert::contains('IP adresa nebyla dostupná.', $this->mailer->messages[0]->getBody());
     }
 
     public function testMailFailureDoesNotUndoChange(): void {

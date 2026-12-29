@@ -79,7 +79,7 @@ final class ZmenaHeslaPresenter extends BasePresenter
 
         $this->flashMessage('Heslo bylo úspěšně změněno. Změna se do ostatních služeb HKFree promítne s krátkým zpožděním.', 'success');
         try {
-            $odeslano = $this->mailService->oznamZmenuHesla($ucet)->odeslano();
+            $odeslano = $this->mailService->oznamZmenuHesla($ucet, $this->getHttpRequest()->getRemoteAddress())->odeslano();
         } catch (SendException) {
             $odeslano = false;
         }
