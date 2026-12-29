@@ -55,7 +55,8 @@ RUN mkdir vendor
 # intentional caching of the composer-deps layer
 COPY composer.json composer.lock /opt/userdb/
 
-RUN composer install
+# The development packages stay out; .dockerignore keeps vendor/ of the checkout from bringing them back below.
+RUN composer install --no-dev
 
 ####################################################################################################
 # 2nd stage (in order to support composer deps caching)

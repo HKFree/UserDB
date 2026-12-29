@@ -14,6 +14,7 @@
 - [Testy InfluxDB](userdb_influx_tests.md) - lokální server, přidělený port a ověření v1 API.
 - [Přihlašovací formulář náhledů PR](userdb_testing_login.md) - nástrahy formuláře před náhledy PR a jeho lokální zkouška.
 - [Image náhledu PR](userdb_preview_image.md) - nástrahy Dockerfile.preview (Flox v Dockeru, emulace, velikost), rychlost náhledu (cache souborů, bez Tracy) a chování Coolify.
+- [Produkční image](userdb_production_image.md) - co se dostane do image z Dockerfile a jak ho ověřit s demo daty bez produkčních služeb.
 - [Demo data](userdb_demo_data.md) - nástrahy při psaní scénářových migrací a objemového kroku pro testovací instance.
 - [UI účastníka a štítky](userdb_member_ui.md) - samostatné Latte v gridu, routované adresy, stav dropdownu a validace oříznuté poznámky.
 - [Kostra aplikace a styly](userdb_ui_shell.md) - bod zlomu přibaleného Bootstrapu, řetězce hlídané testy, rozměry polí formulářů, skrývání posuvného ovladače a tmavý režim.
