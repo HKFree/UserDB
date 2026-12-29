@@ -126,8 +126,8 @@ final class CcOverviewDatabaseTest extends DatabaseTestCase
             FROM cc_nahled
             LEFT JOIN Uzivatel ON Uzivatel.id = cc_nahled.id LEFT JOIN Ap ON Uzivatel.Ap_id = Ap.id
             SQL, $actorId)->fetchAll();
-        Assert::equal($this->rows(array_values($all)), $this->rows($model->getCCWithNamesVV()));
-        Assert::equal($this->rows(array_values($limited)), $this->rows($model->getCCWithNames($actorId)));
+        Assert::equal($this->rows($all), $this->rows($model->getCCWithNamesVV()));
+        Assert::equal($this->rows($limited), $this->rows($model->getCCWithNames($actorId)));
     }
 
     /** @return array<string, array{string, string, int, array{int, string, ?string}|null, array{string, string}|null}> */
