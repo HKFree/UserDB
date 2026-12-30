@@ -8,7 +8,7 @@
 - [Kontroly OpenSpec](userdb_openspec.md) - jak rozlišit hotový návrh, splněné úkoly a prázdnou validaci, účel nové specifikace při archivaci.
 - [Testy](userdb_tests.md) - nástrahy testovacího kontejneru, testovací DB z migrací, presenterů, serializace testovacích dvojníků, DomQuery a měření pokrytí.
 - [Testy v prohlížeči](userdb_e2e.md) - nástrahy Playwright testů hlavních postupů, předčasně ukončená aktivace Floxu a stránky závislé na odpojené službě.
-- [Regresní testy SMS](userdb_sms_tests.md) - bezpečné testování bez externí brány a nástrahy starého SMS senderu.
+- [Regresní testy SMS](userdb_sms_tests.md) - bezpečné testování brány MEX a její tokenové cache.
 - [Zprávy účastníkům a interní zprávy](userdb_historie_komunikace.md) - proč role adresáta při odeslání rozhoduje o zápisu do historie.
 - [Textová verze e-mailů](userdb_email_text.md) - jak Nette Mail přenáší odkazy z HTML do textu zprávy.
 - [Testy InfluxDB](userdb_influx_tests.md) - lokální server, přidělený port a ověření v1 API.

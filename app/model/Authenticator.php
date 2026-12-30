@@ -4,10 +4,7 @@ namespace App\Model;
 
 use Nette;
 use Nette\Utils\DateTime;
-use App\Model;
 use Nette\Security;
-use Nette\Utils\Strings;
-use Tracy\Debugger;
 
 /**
  * Users authenticator.
@@ -15,10 +12,10 @@ use Tracy\Debugger;
 class Authenticator implements Security\IAuthenticator
 {
     protected Nette\Database\Explorer $context;
-    /** @var false|array{userID: int|string, userName: string, passwordHash?: string} */
+    /** @var false|array{userID: int|string, userName: string} */
     private bool|array $fakeUser;
 
-    /** @param false|array{userID: int|string, userName: string, passwordHash?: string} $fakeUser */
+    /** @param false|array{userID: int|string, userName: string} $fakeUser */
     public function __construct(bool|array $fakeUser, Nette\Database\Explorer $ctx) {
         $this->context = $ctx;
         $this->fakeUser = $fakeUser;
@@ -30,23 +27,15 @@ class Authenticator implements Security\IAuthenticator
      * @throws Nette\Security\AuthenticationException
      */
     public function authenticate(array $credentials): HkfIdentity {
-        list($userID, $password) = $credentials;
+        [$userID] = $credentials;
         if (in_array($userID, [null, 0, '', '0'], true)) {
             throw new Nette\Security\AuthenticationException('User not found.');
         }
-        if ((bool) $this->fakeUser) {            /// debuging identity
+        if ((bool) $this->fakeUser) {
             $userID = $this->fakeUser["userID"];
             $nick = $this->fakeUser["userName"];
-            $passwordHash = $this->fakeUser["passwordHash"] ?? 'dummy';  // optional
-            //crypted hash from database
-            //$passwordHash = $this->context->table("Uzivatel")->where('id', $userID)->fetchField('heslo_hash');
-        } elseif (isset($_SERVER['HTTP_GIVENNAME'], $_SERVER['HTTP_INITIALS'])) {
+        } elseif (isset($_SERVER['HTTP_GIVENNAME'])) {
             $nick = $_SERVER['HTTP_GIVENNAME'];
-            //plaintext password from shibboleth
-            $passwordHash = $_SERVER['HTTP_INITIALS'];
-            //TODO: switch to below when ready on AWEG side
-            //crypted hash from database
-            //$passwordHash = $this->context->table("Uzivatel")->where('id', $userID)->fetchField('heslo_hash');
         } else {
             throw new Nette\Security\AuthenticationException('User attributes not provided.');
         }
@@ -68,6 +57,6 @@ class Authenticator implements Security\IAuthenticator
             throw new Nette\Security\AuthenticationException('User not allowed.');
         }
 
-        return new HkfIdentity($userID, $roles, $nick, $passwordHash);
+        return new HkfIdentity($userID, $roles, $nick);
     }
 }

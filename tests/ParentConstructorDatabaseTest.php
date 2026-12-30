@@ -171,7 +171,7 @@ final class ParentConstructorDatabaseTest extends DatabaseTestCase
         }
         $presenter->setParent(null, $name);
         $presenter->loadState(['id' => $this->member->id]);
-        $presenter->getUser()->login(new HkfIdentity($this->actor->id, ['SO', 'SO-' . $this->area->id], $this->actor->nick, 'test-only'));
+        $presenter->getUser()->login(new HkfIdentity($this->actor->id, ['SO', 'SO-' . $this->area->id], $this->actor->nick));
         return $presenter;
     }
 }

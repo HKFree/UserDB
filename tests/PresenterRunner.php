@@ -70,7 +70,6 @@ final class PresenterRunner
         return $this->run($presenter, $parameters, $method, $post, $sameSite, [
             'HTTP_UID' => (string) $uid,
             'HTTP_GIVENNAME' => $member->nick ?? 'Unknown test member',
-            'HTTP_INITIALS' => 'test-only',
             'HTTP_USER_AGENT' => $userAgent,
         ], $cookies);
     }
@@ -114,7 +113,7 @@ final class PresenterRunner
         $bufferLevel = ob_get_level();
         self::$activeRequest = $name . ':' . $parameters['action'];
         try {
-            foreach (['HTTP_UID', 'HTTP_GIVENNAME', 'HTTP_INITIALS', 'PHP_AUTH_USER', 'PHP_AUTH_PW', 'HTTP_AUTHORIZATION'] as $key) {
+            foreach (['HTTP_UID', 'HTTP_GIVENNAME', 'PHP_AUTH_USER', 'PHP_AUTH_PW', 'HTTP_AUTHORIZATION'] as $key) {
                 unset($_SERVER[$key]);
             }
             $_SERVER = $server + [

@@ -120,7 +120,7 @@ final class DatabaseFlagComparisonsPresenterTest extends DatabaseTestCase
     public function testBothGridCallbacksKeepFlagMeaning(bool $convert): void {
         $this->conversion($convert);
         $user = $this->container->getByType(User::class);
-        $user->login(new HkfIdentity($this->actor->id, ['VV'], 'fixture', 'test-only'));
+        $user->login(new HkfIdentity($this->actor->id, ['VV'], 'fixture'));
         $grids = $this->container->getByType(UzivatelListGrid::class);
         foreach ([false, true] as $otherUsers) {
             foreach ([false, true] as $money) {

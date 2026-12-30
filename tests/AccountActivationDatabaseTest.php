@@ -27,7 +27,7 @@ final class AccountActivationDatabaseTest extends DatabaseTestCase
         $this->actor = $this->fixtures->member($ap->id);
         $this->member = $this->fixtures->member($ap->id);
         $this->user = $this->container->getByType(User::class);
-        $this->user->login(new HkfIdentity($this->actor->id, ['VV'], $this->actor->nick, 'test-only'));
+        $this->user->login(new HkfIdentity($this->actor->id, ['VV'], $this->actor->nick));
         $this->activation = $this->container->getByType(AccountActivation::class);
     }
 

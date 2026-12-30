@@ -53,7 +53,6 @@ final class PermissionScenario
         }
         // Record only effects. The doubles can hold a database connection with a non-serializable Closure.
         $state[RecordingMailer::class] = serialize($this->container->getByType(RecordingMailer::class)->messages);
-        $state[RecordingSmsSender::class] = serialize($this->container->getByType(RecordingSmsSender::class)->calls);
         $state[RecordingMexSmsSender::class] = serialize($this->container->getByType(RecordingMexSmsSender::class)->calls);
         $contracts = $this->container->getByType(RecordingContractRequest::class);
         $state[RecordingContractRequest::class] = serialize([$contracts->calls, $contracts->authors]);

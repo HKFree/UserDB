@@ -118,7 +118,7 @@ final class SelfServiceEmailPresenterTest extends DatabaseTestCase
         $savedStatus = http_response_code();
         $bufferLevel = ob_get_level();
         try {
-            unset($_SERVER['HTTP_UID'], $_SERVER['HTTP_GIVENNAME'], $_SERVER['HTTP_INITIALS']);
+            unset($_SERVER['HTTP_UID'], $_SERVER['HTTP_GIVENNAME']);
             http_response_code(200);
             $request = new \Nette\Http\Request(new \Nette\Http\UrlScript('http://localhost/userdb/pub/user-confirm-email/' . rawurlencode($key)));
             $container = TestEnvironment::container($this->database, $request, $this->container);

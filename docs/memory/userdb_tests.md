@@ -235,8 +235,8 @@ není vidět. Ověřeno 20. 11. 2026 nad Nette Application 3.2.6, Nette Tester 2
 ## Snímky stavu testovacích dvojníků
 
 **Why:** V nette/database 3.2.11 drží i líné spojení v `Connection::$rowNormalizer`
-objekt `Closure`. Serializace celého `RecordingSmsSender` proto selže přes jeho
-závislost na `OfflineDatabase`, i když se k databázi nepřipojí.
+objekt `Closure`. Serializace celého dvojníka se závislostí na
+`OfflineDatabase` proto selže, i když se k databázi nepřipojí.
 
 **How to apply:** Ve snímku porovnávej zaznamenaná volání. Když dvojník začne
 evidovat další vedlejší účinek, zahrň ho do `PermissionScenario::snapshot()`.

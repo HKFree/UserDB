@@ -65,7 +65,7 @@ try {
     foreach ([null, '20002', '20005', '20006', '999999', '20002.0', '2e4', '+20002', "20002\n", ['20002']] as $value) {
         $_COOKIE = $value === null ? [] : [$cookieName => $value];
         $expectedId = in_array($value, ['20002', '20005', '20006'], true) ? (int) $value : 1;
-        $expected = ['userID' => $expectedId, 'userName' => $expectedId === 1 ? 'tester' : 'demo' . $expectedId, 'passwordHash' => 'xxx'];
+        $expected = ['userID' => $expectedId, 'userName' => $expectedId === 1 ? 'tester' : 'demo' . $expectedId];
         $selected = require __DIR__ . '/../scripts/userdb_dev_bootstrap.php';
         Assert::same($containerClass, $selected::class, 'Personas must share the compiled DI container.');
         Assert::same($expected, $selected->getByType(\App\Settings::class)->fakeUser);

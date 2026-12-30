@@ -18,12 +18,8 @@ use Nette\Security\Identity;
 class HkfIdentity extends Identity
 {
     /** @param array<array-key, string> $roles */
-    public function __construct(int|string $id, array $roles, string $nick, string $passwordHash) {
-        $data = [
-            'nick' => $nick,
-            'passwordHash' => $passwordHash,
-        ];
-        parent::__construct($id, $roles, $data);
+    public function __construct(int|string $id, array $roles, string $nick) {
+        parent::__construct($id, $roles, ['nick' => $nick]);
     }
 
     public function getUid(): int {
@@ -32,9 +28,5 @@ class HkfIdentity extends Identity
 
     public function getNick(): string {
         return $this->getData()['nick'];
-    }
-
-    public function getPasswordHash(): string {
-        return $this->getData()['passwordHash'];
     }
 }

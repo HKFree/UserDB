@@ -55,7 +55,6 @@ final class TestEnvironment
         if ($recordings !== null) {
             $configurator->addServices([
                 'mail.mailer' => $recordings->getByType(RecordingMailer::class),
-                'smsSender' => $recordings->getByType(RecordingSmsSender::class),
                 'mexSmsSender' => $recordings->getByType(RecordingMexSmsSender::class),
                 'requestDruzstvoContract' => $recordings->getByType(RecordingContractRequest::class),
             ]);

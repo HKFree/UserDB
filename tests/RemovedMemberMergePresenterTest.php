@@ -90,7 +90,6 @@ final class RemovedMemberMergePresenterTest extends DatabaseTestCase
         try {
             $_SERVER['HTTP_UID'] = (string) $this->scenario->actors['vv']->id;
             $_SERVER['HTTP_GIVENNAME'] = $this->scenario->actors['vv']->nick;
-            $_SERVER['HTTP_INITIALS'] = 'test-only';
             $_SESSION = [];
             http_response_code(200);
             $request = new Http\Request(new Http\UrlScript('http://localhost/userdb' . $path));

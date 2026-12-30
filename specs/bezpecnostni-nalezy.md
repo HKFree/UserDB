@@ -1,7 +1,7 @@
 # Bezpečnostní nálezy v existujícím kódu
 
-Nalezeno při práci na push notifikacích (PR #177, 2026-10-08). Kromě č. 1 neopraveno; každý nález patří
-do samostatného issue/PR. Seřazeno od nejzávažnějšího. Nálezy v historii git hledá CI workflow `gitleaks.yml`; známé jsou v `.gitleaksignore`.
+Nalezeno při práci na push notifikacích (PR #177, 2026-10-08). Stav je uveden u každého nálezu.
+Každý nález patří do samostatného issue/PR. Nálezy v historii git hledá CI workflow `gitleaks.yml`; známé jsou v `.gitleaksignore`.
 
 | # | Závažnost | Nález | Kde | Stav |
 |---|---|---|---|---|
@@ -9,7 +9,7 @@ do samostatného issue/PR. Seřazeno od nejzávažnějšího. Nálezy v historii
 | 2a | **kritická** | Skutečné klíče **DigiSign** (`DIGISIGN_ACCESS_KEY`, `DIGISIGN_SECRET_KEY`) commitnuté v `.local.env` (commit `2bdda05`, 12/2024); soubor později smazán, ale klíče zůstávají ve veřejné historii na GitHubu | git historie | otevřené – **klíče rotovat v DigiSign**; přepis historie nestačí (forky, klony) |
 | 2b | nízká | Google Maps API klíč v šabloně (je veřejný v prohlížeči) – ověřit omezení na HTTP referrer `*.hkfree.org` v Google Cloud | `Sprava/mapa.latte` (historie `17bcffa`) | ověřit |
 | 2 | vysoká | Oprávnění jen v šabloně: obsluha formulářů nekontroluje roli, POST může poslat kdokoli přihlášený do userdb (i role DRUŽSTEVNÍK, SKLADNÍK…) | `SpravaSms`, `SpravaSifrovani`, `SpravaCc`, `SpravaOblasti` (`*FormSucceded`) | otevřené |
-| 3 | vysoká | Shibboleth posílá **heslo v plaintextu** v hlavičce `Initials`, ukládá se do identity (session) a dál do SMS backendu | `Authenticator.php:45`, `HkfIdentity`, `SmsSender.php:50` | otevřené (TODO v kódu) |
+| 3 | vysoká | Shibboleth posílá **heslo v plaintextu** v hlavičce `Initials`; UserDB ho původně ukládala do identity a předávala SMS backendu | Shibboleth, `Authenticator`, `HkfIdentity` | **Částečně opraveno.** [#398](https://github.com/HKFree/UserDB/issues/398) odstraňuje práci s hlavičkou v UserDB. Předávání atributu ze Shibbolethu zůstává otevřené. |
 | 4 | vysoká | Závislosti se známými zranitelnostmi (`guzzlehttp/guzzle`, `guzzlehttp/psr7`, `setasign/fpdi`) | `composer.lock` | **vyřešeno v master** (dependabot PR #167, #174, #175); `composer audit` bez nálezů |
 | 5 | střední | Odkaz pro potvrzení e-mailu: hash `md5(salt . zalozen)` je odvoditelný při znalosti soli a data založení, porovnání `!=`, neexpiruje | `SelfServicePresenter::renderConfirmEmail` | otevřené |
 | 6 | střední | Generování API klíčů přes `str_shuffle` (není kryptograficky bezpečné, znaky se neopakují víc, než je délka abecedy) | `ApiKlic::generateKey` | otevřené – použít `random_bytes` / `Nette\Utils\Random::generate` |

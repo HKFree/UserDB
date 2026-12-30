@@ -34,9 +34,6 @@ database:
 
 services:
     mail.mailer: Test\RecordingMailer
-    smsSender:
-        create: Test\RecordingSmsSender
-        arguments!: []
     mexSmsSender:
         create: Test\RecordingMexSmsSender
         arguments!: []

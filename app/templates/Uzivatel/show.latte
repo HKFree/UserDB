@@ -29,7 +29,6 @@
     {if $canViewOrEdit}
         <li role="presentation"><a n:href="UzivatelRightsCc:editrights id=>$u->id" role="menuitem"><i class="glyphicon glyphicon-cog"></i> Editovat oprávnění</a></li>
         <li n:if="$u->spolek" role="presentation"><a n:href="UzivatelRightsCc:editcc id=>$u->id" role="menuitem"><i class="glyphicon glyphicon-asterisk"></i> Editovat čestné členství</a></li>
-        <li role="presentation"><a href="https://aweg3.maternacz.com/profil/index.php" role="menuitem"><i class="glyphicon glyphicon-arrow-right"></i> SMS Comverga</a></li>
     {/if}
     {if $u->regform_downloaded_password_sent==0}
     <li role="presentation"><a n:href="UzivatelActions:sendRegActivation id=>$u->id" role="menuitem"><i class="fa fa-envelope-o" aria-hidden="true"></i> Odeslat znovu aktivační link e-mailem</a></li>
