@@ -53,7 +53,6 @@ final class ContainerTest extends TestCase
             'stitekUzivatele' => \App\Model\StitekUzivatele::class,
             'komunikace' => \App\Model\Komunikace::class,
             'mail.mailer' => RecordingMailer::class,
-            'smsSender' => RecordingSmsSender::class,
             'mexSmsSender' => RecordingMexSmsSender::class,
             'requestDruzstvoContract' => RecordingContractRequest::class,
             'session.session' => MemorySession::class,
@@ -112,7 +111,7 @@ final class ContainerTest extends TestCase
 
     public function testRecordingDoublesAndMemoryStorage(): void {
         $container = TestEnvironment::container();
-        $identity = new HkfIdentity(123, ['VV'], 'Test member', 'test-only');
+        $identity = new HkfIdentity(123, ['VV'], 'Test member');
         $storage = $container->getByType(MemoryUserStorage::class);
         $storage->saveAuthentication($identity);
         Assert::same([true, $identity, null], $storage->getState());

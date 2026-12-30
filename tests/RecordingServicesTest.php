@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Test;
 
-use App\Model\HkfIdentity;
 use Tester\Assert;
 use Tester\TestCase;
 
@@ -28,11 +27,6 @@ final class RecordingServicesTest extends TestCase
     }
 
     public function testServicesRecordCallsWithoutSending(): void {
-        $identity = new HkfIdentity(123, ['VV'], 'Test member', 'test-only');
-        $sms = new RecordingSmsSender();
-        Assert::same(['status' => 0, 'msg' => 'Recorded'], $sms->sendSms($identity, ['777222555'], 'Test'));
-        Assert::same([[$identity, ['777222555'], 'Test']], $sms->calls);
-
         $mex = new RecordingMexSmsSender();
         Assert::true($mex->checkCzechNumber('+420 777 222 555'));
         Assert::false($mex->checkCzechNumber('neplatné'));

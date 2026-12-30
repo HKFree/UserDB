@@ -90,14 +90,14 @@ final class NullableModelsDatabaseTest extends DatabaseTestCase
         $user = $this->container->getByType(User::class);
         $aps = $this->container->getByType(AP::class);
         foreach (['SO', 'ZSO'] as $role) {
-            $user->login(new HkfIdentity($member->id, [$role . '-' . $area->id], $member->nick, 'test-only'));
+            $user->login(new HkfIdentity($member->id, [$role . '-' . $area->id], $member->nick));
             Assert::true($aps->canViewOrEditAP($ap->id, $user));
             Assert::false($aps->canViewOrEditAP(null, $user));
             Assert::false($aps->canViewOrEditAP(0, $user));
             Assert::false($aps->canViewOrEditAP($this->fixtures->ap($this->fixtures->area()->id)->id, $user));
         }
         foreach (['TECH', 'VV', 'KONTROLA'] as $role) {
-            $user->login(new HkfIdentity($member->id, [$role], $member->nick, 'test-only'));
+            $user->login(new HkfIdentity($member->id, [$role], $member->nick));
             Assert::true($aps->canViewOrEditAP(null, $user));
             Assert::true($aps->canViewOrEditAP($ap->id, $user));
         }

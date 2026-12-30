@@ -75,7 +75,7 @@ class SpravaCcPresenterTest extends Tester\TestCase
         $httpResponse = new Nette\Http\Response();
         $session = new Nette\Http\Session($httpRequest, $httpResponse);
         $user = new Nette\Security\User(new Nette\Bridges\SecurityHttp\SessionStorage($session));
-        $user->login(new Model\HkfIdentity(30, ['VV'], 'tester', ''));
+        $user->login(new Model\HkfIdentity(30, ['VV'], 'tester'));
         $mailer = new class () implements Nette\Mail\IMailer {
             /** @var list<Nette\Mail\Message> */
             public array $messages = [];

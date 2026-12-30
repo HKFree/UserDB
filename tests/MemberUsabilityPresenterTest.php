@@ -116,6 +116,18 @@ final class MemberUsabilityPresenterTest extends DatabaseTestCase
         Assert::count(0, $this->elements($this->detail('otherSo'), '//*[contains(@class,"page-actions")]//ul'));
     }
 
+    public function testAuthorizedDetailMenuOmitsComverga(): void {
+        $this->scenario->member->update(['spolek' => 1]);
+        $document = $this->detail('ownSo');
+        $menuLinks = '//ul[@aria-label="Další akce účastníka"]//a';
+        Assert::count(0, $this->elements($document, $menuLinks . '[@href="https://aweg3.maternacz.com/profil/index.php"]'));
+        Assert::same([
+            'Editovat oprávnění',
+            'Editovat čestné členství',
+            'Odeslat znovu aktivační link e-mailem',
+        ], $this->texts($document, $menuLinks));
+    }
+
     public function testSidebarGroupsManagedApsUnderTheirArea(): void {
         $s = $this->scenario;
         $s->ap->update(['jmeno' => 'B původní']);

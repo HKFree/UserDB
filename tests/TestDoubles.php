@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Test;
 
-use App\Model\HkfIdentity;
 use App\Services;
 use Nette\Caching\Cache;
 use Nette\Caching\Storages\MemoryStorage;
@@ -60,24 +59,6 @@ final class RecordingMailer implements Mailer
             throw $failure;
         }
         $this->messages[] = clone $mail;
-    }
-}
-
-final class RecordingSmsSender extends Services\SmsSender
-{
-    /** @var list<array{HkfIdentity, array<array-key, string>, string}> */
-    public array $calls = [];
-    /** @var array{status: int, msg: string|false|null} */
-    public array $result = ['status' => Services\SmsSender::STATUS_OK, 'msg' => 'Recorded'];
-
-    public function __construct() {
-        parent::__construct('', new \App\Model\AwegUser(new OfflineDatabase(), new User(new MemoryUserStorage())));
-    }
-
-    /** @param array<array-key, string> $recipientMsisdns */
-    public function sendSms(HkfIdentity $senderIdentity, array $recipientMsisdns, string $message): array {
-        $this->calls[] = [$senderIdentity, $recipientMsisdns, $message];
-        return $this->result;
     }
 }
 

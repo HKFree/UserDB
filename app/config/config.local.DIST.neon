@@ -10,7 +10,6 @@ parameters:
 		fakeUser:
 			userID: 1
 			userName: 'tester'
-			passwordHash: 'xxx'    # optional; mandatory for SMS sending; use crypt(plainPassword, salt)
 	igw1IpCheckerUrl: http://localhost/
 	igw2IpCheckerUrl: http://localhost/
 

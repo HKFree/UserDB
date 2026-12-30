@@ -78,9 +78,9 @@ final class UserdbDemoPersonas
         return 'userdb_demo_persona_' . substr(hash('sha256', $root), 0, 20);
     }
 
-    /** @return array{userID: int, userName: string, passwordHash: string} */
+    /** @return array{userID: int, userName: string} */
     public function fakeUser(): array {
-        return ['userID' => $this->id, 'userName' => $this->id === 1 ? 'tester' : 'demo' . $this->id, 'passwordHash' => 'xxx'];
+        return ['userID' => $this->id, 'userName' => $this->id === 1 ? 'tester' : 'demo' . $this->id];
     }
 
     public function id(): int {
