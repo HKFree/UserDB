@@ -9,5 +9,5 @@
 
 ## 2. Kontroly
 
-- [ ] 2.1 Spustit čtyři kontroly projektu a `openspec validate presun-ip-mezi-ap --strict`.
-- [ ] 2.2 Prohlédnout potvrzovací stránku při 1280 a 375 px jako správce oblasti a jako VV.
+- [x] 2.1 Spustit čtyři kontroly projektu a `openspec validate presun-ip-mezi-ap --strict`.
+- [x] 2.2 Prohlédnout potvrzovací stránku při 1280 a 375 px jako správce oblasti a jako VV.
