@@ -36,9 +36,6 @@ final class PresunIpSluzba
             if ($zdrojId === $cilId) {
                 throw new \DomainException('Vyberte jiného účastníka.');
             }
-            if ((int) $zdroj->Ap_id !== (int) $cil->Ap_id) {
-                throw new \DomainException('IP lze přesunout pouze mezi účastníky stejného AP.');
-            }
             if ((bool) $zdroj->systemovy || $this->jePovolenyCil($cilId) === false) {
                 throw new \DomainException('Nový účastník musí být nezrušený a nesystémový.');
             }
@@ -64,8 +61,8 @@ final class PresunIpSluzba
     }
 
     /** @return Selection<\Nette\Database\Table\ActiveRow> */
-    public function cileNaAp(int $apId, int $zdrojId): Selection {
-        return $this->povoleniClenove()->where('Ap_id', $apId)->where('id != ?', $zdrojId)->order('id');
+    public function cile(int $zdrojId): Selection {
+        return $this->povoleniClenove()->where('id != ?', $zdrojId)->order('id');
     }
 
     /** @return Selection<\Nette\Database\Table\ActiveRow> */

@@ -77,13 +77,20 @@ final class IpTransferDatabaseTest extends DatabaseTestCase
         Assert::same($before, $this->scenario->snapshot());
     }
 
+    public function testTransferToMemberOfAnotherApKeepsBothAps(): void {
+        $s = $this->scenario;
+        $this->service->presun($this->ip->id, $s->member->id, $s->otherMember->id, $s->actors['vv']->id, static function (Row $member): void {});
+        Assert::same($s->otherMember->id, $this->requireRow($this->database->table('IPAdresa')->get($this->ip->id))->Uzivatel_id);
+        Assert::same($s->ap->id, $this->requireRow($this->database->table('Uzivatel')->get($s->member->id))->Ap_id);
+        Assert::same($s->otherAp->id, $this->requireRow($this->database->table('Uzivatel')->get($s->otherMember->id))->Ap_id);
+    }
+
     /** @return list<array{string, string}> */
     public function invalidCases(): array {
         return [
             ['missingIp', PresunIpSluzba::ZMENENY_VLASTNIK],
             ['apIp', PresunIpSluzba::ZMENENY_VLASTNIK],
             ['otherOwner', PresunIpSluzba::ZMENENY_VLASTNIK],
-            ['otherAp', 'IP lze přesunout pouze mezi účastníky stejného AP.'],
             ['same', 'Vyberte jiného účastníka.'],
             ['missingTarget', 'Původní nebo nový účastník neexistuje.'],
             ['cancelled', 'Nový účastník musí být nezrušený a nesystémový.'],
@@ -102,8 +109,6 @@ final class IpTransferDatabaseTest extends DatabaseTestCase
             case 'apIp': $this->ip->update(['Ap_id' => $this->scenario->ap->id]);
                 break;
             case 'otherOwner': $this->ip->update(['Uzivatel_id' => $targetId]);
-                break;
-            case 'otherAp': $targetId = $this->scenario->otherMember->id;
                 break;
             case 'same': $targetId = $this->scenario->member->id;
                 break;

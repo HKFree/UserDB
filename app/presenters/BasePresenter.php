@@ -181,20 +181,31 @@ abstract class BasePresenter extends Nette\Application\UI\Presenter
     }
 
     /**
-     * Filtr nabídky na jednom AP; při zápisu se oprávnění kontroluje znovu přes smiUpravitUzivatele().
+     * Filtr nabídky napříč AP; při zápisu se oprávnění kontroluje znovu přes smiUpravitUzivatele().
      * @param Nette\Database\Table\Selection<ActiveRow> $clenove
      * @return Nette\Database\Table\Selection<ActiveRow>
      */
-    protected function omezNaUpravitelneUzivateleNaAp(Nette\Database\Table\Selection $clenove, int $apId): Nette\Database\Table\Selection {
-        $clenove->where('Ap_id', $apId);
-        if ($this->getUser()->isInRole('EXTSUPPORT') || $this->ap->canViewOrEditAP($apId, $this->getUser())) {
+    protected function omezNaUpravitelneUzivatele(Nette\Database\Table\Selection $clenove): Nette\Database\Table\Selection {
+        if ($this->getUser()->isInRole('EXTSUPPORT')) {
             return $clenove;
+        }
+        if ($this->ap->canViewOrEditAll($this->getUser())) {
+            return $clenove;
+        }
+        $spravovaneOblasti = [];
+        foreach ($this->getUser()->getRoles() as $role) {
+            if (preg_match('~^Z?SO-(\d+)$~', $role, $shoda) === 1) {
+                $spravovaneOblasti[] = (int) $shoda[1];
+            }
         }
         $oblastIds = [];
         foreach ($this->spravceOblasti->getOblastiSpravce($this->getIdentity()->getUid()) as $oblast) {
             $oblastIds[] = $oblast->id;
         }
-        return $clenove->where('id', $this->uzivatelModel->najdiUzivateleNaApVSubnetechCizichAp($apId, $oblastIds));
+        return $clenove->whereOr([
+            'Ap_id' => $this->ap->najdiIdApVOblastech($spravovaneOblasti),
+            'id' => $this->uzivatelModel->najdiUzivateleVSubnetechCizichAp($oblastIds),
+        ]);
     }
 
     protected function beforeRender() {

@@ -104,7 +104,7 @@ final class IpTransferPresenterTest extends DatabaseTestCase
 
     /** @return list<array{string}> */
     public function invalidTargets(): array {
-        return [['same'], ['missing'], ['otherAp'], ['cancelled'], ['system']];
+        return [['same'], ['missing'], ['cancelled'], ['system']];
     }
 
     /** @dataProvider invalidTargets */
@@ -115,8 +115,6 @@ final class IpTransferPresenterTest extends DatabaseTestCase
             $id = $s->member->id;
         } elseif ($case === 'missing') {
             $id = 2147483647;
-        } elseif ($case === 'otherAp') {
-            $id = $s->otherMember->id;
         } elseif ($case === 'cancelled') {
             $this->target->update(['smazano' => 1]);
         } elseif ($case === 'system') {
@@ -159,6 +157,64 @@ final class IpTransferPresenterTest extends DatabaseTestCase
         Assert::same($before, $this->scenario->snapshot());
     }
 
+    public function testAreaAdminTransfersToAnotherApOfTheArea(): void {
+        $s = $this->scenario;
+        $secondAp = $this->fixtures->ap($s->area->id);
+        $secondMember = $this->fixtures->member($secondAp->id, ['druzstvo' => 1, 'spolek' => 0, 'TypClenstvi_id' => null]);
+
+        $page = $this->presenters->ui($s->actors['ownSo']->id, 'Uzivatel', $this->parameters());
+        $dom = DomQuery::fromHtml($page->html);
+        $groups = $dom->find('select[name="cil"] optgroup');
+        Assert::count(2, $groups);
+        $sourceGroup = $s->area->jmeno . ' - ' . $s->ap->jmeno . ' (' . $s->ap->id . ')';
+        $secondGroup = $s->area->jmeno . ' - ' . $secondAp->jmeno . ' (' . $secondAp->id . ')';
+        Assert::same($sourceGroup, (string) $groups[0]['label']);
+        Assert::same($secondGroup, (string) $groups[1]['label']);
+        Assert::count(1, $dom->find('select[name="cil"] optgroup[label="' . $sourceGroup . '"] option[value="' . $this->target->id . '"]'));
+        Assert::count(1, $dom->find('select[name="cil"] optgroup[label="' . $secondGroup . '"] option[value="' . $secondMember->id . '"]'));
+        Assert::count(0, $dom->find('option[value="' . $s->otherMember->id . '"]'));
+        Assert::count(0, $dom->find('option[value="' . $s->member->id . '"]'));
+
+        $members = $this->rows('Uzivatel');
+        PermissionScenario::assertRedirect($this->submit('ownSo', $secondMember->id), 'uzivatel/show/' . $secondMember->id);
+        Assert::same($secondMember->id, $this->requireRow($this->database->table('IPAdresa')->get($this->ip->id))->Uzivatel_id);
+        Assert::equal($members, $this->rows('Uzivatel'));
+    }
+
+    public function testAreaAdminCannotTransferOutsideManagedAreas(): void {
+        $s = $this->scenario;
+        $before = $s->snapshot();
+        $result = $this->submit('ownSo', $s->otherMember->id);
+        Assert::same(200, $result->status);
+        Assert::null($result->redirectUrl);
+        Assert::same($before, $s->snapshot());
+    }
+
+    public function testRoleWithAllApsSeesAndTransfersToAnyAp(): void {
+        $s = $this->scenario;
+        $page = $this->presenters->ui($s->actors['vv']->id, 'Uzivatel', $this->parameters());
+        $groups = DomQuery::fromHtml($page->html)->find('select[name="cil"] optgroup');
+        Assert::same($s->ap->jmeno . ' (' . $s->ap->id . ')', (string) $groups[0]['label']);
+        $otherGroup = $s->otherAp->jmeno . ' (' . $s->otherAp->id . ')';
+        Assert::count(1, DomQuery::fromHtml($page->html)->find('select[name="cil"] optgroup[label="' . $otherGroup . '"] option[value="' . $s->otherMember->id . '"]'));
+
+        PermissionScenario::assertRedirect($this->submit('vv', $s->otherMember->id), 'uzivatel/show/' . $s->otherMember->id);
+        Assert::same($s->otherMember->id, $this->requireRow($this->database->table('IPAdresa')->get($this->ip->id))->Uzivatel_id);
+    }
+
+    public function testSubnetPermissionOffersMemberInGroupOfItsAp(): void {
+        $s = $this->scenario;
+        $this->fixtures->subnet($s->otherAp->id, '10.107.241.0/24', '10.107.241.1');
+        $this->fixtures->ipAddress($this->target->id, '10.107.241.20');
+        $page = $this->presenters->ui($s->actors['otherSo']->id, 'Uzivatel', $this->parameters());
+        $dom = DomQuery::fromHtml($page->html);
+        $sourceGroup = $s->ap->jmeno . ' (' . $s->ap->id . ')';
+        Assert::same($sourceGroup, (string) $dom->find('select[name="cil"] optgroup')[0]['label']);
+        Assert::count(1, $dom->find('select[name="cil"] optgroup[label="' . $sourceGroup . '"] option[value="' . $this->target->id . '"]'));
+        Assert::count(1, $dom->find('select[name="cil"] option[value="' . $s->otherMember->id . '"]'));
+        Assert::count(0, $dom->find('select[name="cil"] option[value="' . $s->actors['vv']->id . '"]'));
+    }
+
     public function testSubnetPermissionMustCoverTargetBeforeTransfer(): void {
         $s = $this->scenario;
         $this->fixtures->subnet($s->otherAp->id, '10.107.241.0/24', '10.107.241.1');
@@ -175,7 +231,7 @@ final class IpTransferPresenterTest extends DatabaseTestCase
         $s = $this->scenario;
         $this->database->table('Uzivatel')->where('id != ?', $s->member->id)->update(['systemovy' => 1]);
         $page = $this->presenters->ui($s->actors['ownSo']->id, 'Uzivatel', $this->parameters());
-        Assert::contains('Na tomto AP není jiný vhodný účastník, kterého smíte upravovat.', $page->html);
+        Assert::contains('Není žádný jiný vhodný účastník, kterého smíte upravovat.', $page->html);
         $dom = DomQuery::fromHtml($page->html);
         Assert::count(0, $dom->find('select[name="cil"]'));
         Assert::count(0, $dom->find('input[type="submit"][name="potvrdit"]'));
@@ -185,7 +241,7 @@ final class IpTransferPresenterTest extends DatabaseTestCase
 
     /** @return list<array{string}> */
     public function candidateActors(): array {
-        return [['ownSo'], ['otherSo']];
+        return [['ownSo'], ['otherSo'], ['vv']];
     }
 
     /** @dataProvider candidateActors */
@@ -206,7 +262,7 @@ final class IpTransferPresenterTest extends DatabaseTestCase
             $before = $count;
             $added = [];
             for ($i = 0; $i < 5; $i++) {
-                $member = $this->fixtures->member($s->ap->id);
+                $member = $this->fixtures->member($i % 2 === 0 ? $s->ap->id : $this->fixtures->ap($s->area->id)->id);
                 $this->fixtures->ipAddress($member->id, '10.107.241.' . (20 + $i));
                 $added[] = $member->id;
             }
@@ -217,7 +273,7 @@ final class IpTransferPresenterTest extends DatabaseTestCase
                 Assert::count(1, $options->find('select[name="cil"] option[value="' . $id . '"]'));
             }
             Assert::true($before > 0);
-            Assert::same($before, $count, 'Adding candidates must not add permission queries.');
+            Assert::same($before, $count, 'Adding candidates and APs must not add queries.');
         } finally {
             $connection->onQuery = $listeners;
         }
