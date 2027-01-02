@@ -37,6 +37,17 @@ class AP extends Table
             || $Uzivatel->isInRole('ZSO-'.$ap->Oblast_id));
     }
 
+    /**
+     * @param list<int> $oblastIds
+     * @return list<int>
+     */
+    public function najdiIdApVOblastech(array $oblastIds): array {
+        if ($oblastIds === []) {
+            return [];
+        }
+        return array_values($this->findAll()->where('Oblast_id', $oblastIds)->order('id')->fetchPairs('id', 'id'));
+    }
+
     public function canViewOrEditAll(Nette\Security\User $Uzivatel): bool {
         return $Uzivatel->isInRole('TECH') || $Uzivatel->isInRole('VV') || $Uzivatel->isInRole('KONTROLA');
     }

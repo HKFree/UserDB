@@ -938,18 +938,25 @@ class UzivatelPresenter extends BasePresenter
 
     protected function createComponentPresunIpForm(): Form {
         $zdroj = $this->zdrojPresunu();
-        $moznosti = [];
-        $cile = $this->presunIpSluzba->cileNaAp((int) $zdroj->Ap_id, (int) $zdroj->id);
-        foreach ($this->omezNaUpravitelneUzivateleNaAp($cile, (int) $zdroj->Ap_id) as $clen) {
-            $moznosti[$clen->id] = $clen->id . ' - ' . $clen->nick . ' - ' . $clen->jmeno . ' ' . $clen->prijmeni
+        $clenovePodleAp = [];
+        foreach ($this->omezNaUpravitelneUzivatele($this->presunIpSluzba->cile((int) $zdroj->id)) as $clen) {
+            $clenovePodleAp[(int) $clen->Ap_id][$clen->id] = $clen->id . ' - ' . $clen->nick . ' - ' . $clen->jmeno . ' ' . $clen->prijmeni
                 . ((bool) $clen->money_aktivni ? '' : ' (účet není aktivní)');
         }
+        $popiskyAp = $this->oblast->formatujOblastiSAP($this->oblast->getSeznamOblasti(), false);
+        $poradiAp = array_unique(array_merge([(int) $zdroj->Ap_id], array_keys($popiskyAp), array_keys($clenovePodleAp)));
+        $moznosti = [];
+        foreach ($poradiAp as $apId) {
+            if (array_key_exists($apId, $clenovePodleAp)) {
+                $moznosti[$popiskyAp[$apId] ?? 'AP ' . $apId] = $clenovePodleAp[$apId];
+            }
+        }
         $form = new Form();
-        $form->addSelect('cil', 'Nový účastník', $moznosti)->setPrompt('Vyberte účastníka stejného AP')->setRequired('Vyberte nového účastníka.');
+        $form->addSelect('cil', 'Nový účastník', $moznosti)->setPrompt('Vyberte účastníka')->setRequired('Vyberte nového účastníka.');
         $form->addSubmit('potvrdit', 'Přesunout IP')->setHtmlAttribute('class', 'btn btn-primary');
         $form->onSuccess[] = [$this, 'presunIpFormSucceded'];
         if ($moznosti === []) {
-            $form->addError('Na tomto AP není jiný vhodný účastník, kterého smíte upravovat.');
+            $form->addError('Není žádný jiný vhodný účastník, kterého smíte upravovat.');
         }
         return $form;
     }

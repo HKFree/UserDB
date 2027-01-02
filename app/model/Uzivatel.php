@@ -103,24 +103,33 @@ WHERE S.od < NOW() AND (S.do IS NULL OR S.do > NOW()) AND U.systemovy = 0 AND U.
     }
 
     /**
-     * Dávková varianta pro nabídku členů jednoho AP. Neuchovává oprávnění pro následný zápis.
+     * Dávková varianta pro nabídku členů napříč AP. Neuchovává oprávnění pro následný zápis.
      * @param int[] $oblastIds
      * @return list<int>
      */
-    public function najdiUzivateleNaApVSubnetechCizichAp(int $apId, array $oblastIds): array {
+    public function najdiUzivateleVSubnetechCizichAp(array $oblastIds): array {
         if ($oblastIds === []) {
             return [];
         }
-        $subnety = $this->getConnection()->query('SELECT S.id, S.subnet
+        $subnetyPodleAp = [];
+        foreach ($this->getConnection()->query('SELECT S.id, S.subnet, S.Ap_id
             FROM Subnet S JOIN Ap A ON A.id = S.Ap_id
-            WHERE A.Oblast_id IN (?) AND A.id != ?', $oblastIds, $apId)->fetchPairs('id', 'subnet');
-        $podminka = $this->podminkaIpVSubnetech(array_values($subnety));
-        if ($podminka === null) {
+            WHERE A.Oblast_id IN (?) ORDER BY S.id', $oblastIds) as $subnet) {
+            $subnetyPodleAp[(int) $subnet->Ap_id][] = (string) $subnet->subnet;
+        }
+        $podminky = [];
+        $parametry = [];
+        foreach ($subnetyPodleAp as $apId => $subnety) {
+            $podminky[] = '(U.Ap_id != ? AND ?)';
+            array_push($parametry, $apId, $this->podminkaIpVSubnetech($subnety));
+        }
+        if ($podminky === []) {
             return [];
         }
+        // Jeden průchod IP adres pro všechny subnety; podmínku nad výrazem index neurychlí.
         return array_values($this->getConnection()->query('SELECT DISTINCT U.id
             FROM Uzivatel U JOIN IPAdresa I ON I.Uzivatel_id = U.id
-            WHERE U.Ap_id = ? AND ? ORDER BY U.id', $apId, $podminka)->fetchPairs('id', 'id'));
+            WHERE ? ORDER BY U.id', new Nette\Database\SqlLiteral(implode(' OR ', $podminky), $parametry))->fetchPairs('id', 'id'));
     }
 
     /** @param list<string> $subnety */
